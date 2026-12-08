@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Interview Q&amp;A | DevOps Prep Lab</title>
+  <meta name="description" content="Short, simple answers to DevOps interview questions on CI/CD, Azure DevOps, Jenkins, JFrog, Terraform, AKS, Kubernetes, Helm, monitoring, security, air-gapped delivery, ML and HPC.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500&family=Atkinson+Hyperlegible+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar__in">
+      <a class="brand" href="index.html" aria-label="DevOps Prep Lab home">DevOps Prep Lab</a>
+      <nav class="nav" aria-label="Main">
+        <a href="index.html">Start here</a>
+        <a href="lab.html">Guided lab</a>
+        <a href="projects.html">Resume projects</a>
+        <a href="interview.html" aria-current="page">Interview Q&amp;A</a>
+        <a href="real.html">Practise for real</a>
+      </nav>
+    </div>
+  </header>
+  <main class="page">
+    <h1 style="font-size:var(--text-3xl)">Interview questions, simple answers</h1>
+    <p class="lead ink2" style="margin-top:var(--space-sm)">Pick a topic, read a question, say your answer out loud, then open it to check. Mark the ones you know so you can focus on the rest.</p>
+    <div class="qa-tools" style="margin-top:var(--space-lg)">
+      <label class="visually-hidden" for="qa-search">Search questions</label>
+      <input type="search" id="qa-search" name="search" placeholder="Search, for example: rollback, Pending, state lock" autocomplete="off">
+      <label class="row small"><input type="checkbox" id="qa-hide-known" name="hide-known"> Hide the ones I know</label>
+      <button type="button" class="btn btn--primary" id="qa-mode">Practise with flashcards</button>
+    </div>
+    <div class="topics" id="topics" role="group" aria-label="Topics"></div>
+    <p class="small muted" id="qa-count" style="margin-bottom:var(--space-sm)"></p>
+    <div class="qa-list" id="qa-list"><noscript><p>This page needs JavaScript to list the questions.</p></noscript></div>
+    <div class="flash-card" id="flash" hidden></div>
+  </main>
+  <footer class="footer"><div class="footer__in"><span>Answers are written to be said out loud in an interview: short first, details if they ask.</span><a href="lab.html">Practise the same topics in the guided lab</a></div></footer>
+  <script src="assets/js/term.js"></script>
+  <script src="assets/js/qa.js"></script>
+  <script src="assets/js/interview.js"></script>
+</body>
+</html>

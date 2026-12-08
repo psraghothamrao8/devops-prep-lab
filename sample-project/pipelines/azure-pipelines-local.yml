@@ -1,0 +1,47 @@
+# A version you can run for FREE in a real Azure DevOps organization
+# (no Azure subscription needed). It runs on a self-hosted agent installed
+# on your own laptop, and deploys to Docker Desktop Kubernetes.
+#
+# Setup: Project settings -> Agent pools -> Default -> New agent
+# (follow the steps for Windows), then create a pipeline from this file.
+trigger:
+  branches:
+    include: [main]
+
+pool:
+  name: Default        # your self-hosted agent pool
+
+variables:
+  imageTag: "1.0.$(Build.BuildId)"
+  # Folder that holds the Dockerfile. If you imported the whole prep-lab repo
+  # keep "sample-project". If the project is at the root of your repo, use "."
+  projectDir: sample-project
+
+stages:
+  - stage: Build
+    jobs:
+      - job: build
+        steps:
+          - script: docker build -t defect-api:$(imageTag) .
+            displayName: Docker build
+            workingDirectory: $(projectDir)
+
+  - stage: Deploy
+    dependsOn: Build
+    jobs:
+      - deployment: local
+        environment: local-k8s
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
+                - script: >
+                    helm upgrade --install defect-api charts/defect-api
+                    -f charts/defect-api/values-local.yaml
+                    --set image.tag=$(imageTag)
+                    -n defect --create-namespace --wait
+                  displayName: Helm deploy
+                  workingDirectory: $(projectDir)
+                - script: kubectl get pods -n defect
+                  displayName: Show pods

@@ -1,0 +1,10 @@
+# For practice on your own laptop (Docker Desktop Kubernetes).
+# Uses the image you built locally, so no registry or pull secret is needed.
+replicaCount: 1
+image:
+  repository: defect-api
+  tag: "1.0.0"
+  pullPolicy: Never
+imagePullSecrets: []
+service:
+  type: NodePort

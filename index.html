@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DevOps Prep Lab: build one project end to end</title>
+  <meta name="description" content="A hands-on DevOps interview prep lab that feels like the real tools: Git, Docker, JFrog, Terraform, AKS, Helm, Azure DevOps, Jenkins and Grafana, all simulated in the browser.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500&family=Atkinson+Hyperlegible+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar__in">
+      <a class="brand" href="index.html" aria-label="DevOps Prep Lab home">DevOps Prep Lab</a>
+      <nav class="nav" aria-label="Main">
+        <a href="index.html" aria-current="page">Start here</a>
+        <a href="lab.html">Guided lab</a>
+        <a href="projects.html">Resume projects</a>
+        <a href="interview.html">Interview Q&amp;A</a>
+        <a href="real.html">Practise for real</a>
+      </nav>
+    </div>
+  </header>
+  <main class="page">
+    <section class="intro">
+      <div>
+        <h1>Build one project the way a DevOps engineer does</h1>
+        <p class="lead">Twelve short steps in tools that look and behave like the real ones. No Azure account needed.</p>
+        <div class="row">
+          <a class="btn btn--primary" href="lab.html#step-1">Start the guided lab</a>
+          <a class="btn" href="interview.html">Interview Q&amp;A</a>
+        </div>
+      </div>
+      <nav class="flow" aria-label="The twelve lab steps">
+        <a href="lab.html#step-1"><span class="n">01</span><span class="t">VS Code</span><span class="d">Read the repo: app, Dockerfile, chart, pipeline</span></a>
+        <a href="lab.html#step-2"><span class="n">02</span><span class="t">Git</span><span class="d">Branch, commit, push, pull request</span></a>
+        <a href="lab.html#step-3"><span class="n">03</span><span class="t">Docker</span><span class="d">Build the image, run it, call it</span></a>
+        <a href="lab.html#step-4"><span class="n">04</span><span class="t">JFrog</span><span class="d">Push, scan with Xray, promote</span></a>
+        <a href="lab.html#step-5"><span class="n">05</span><span class="t">Terraform</span><span class="d">Create the AKS cluster as code</span></a>
+        <a href="lab.html#step-6"><span class="n">06</span><span class="t">Kubernetes</span><span class="d">Deploy with Helm, scale, self-heal</span></a>
+        <a href="lab.html#step-7"><span class="n">07</span><span class="t">Azure DevOps</span><span class="d">Run the pipeline, fix it, approve prod</span></a>
+        <a href="lab.html#step-8"><span class="n">08</span><span class="t">Jenkins</span><span class="d">Nightly build and quality report</span></a>
+        <a href="lab.html#step-9"><span class="n">09</span><span class="t">Grafana</span><span class="d">Dashboards, PromQL, logs, alerts</span></a>
+        <a href="lab.html#step-10"><span class="n">10</span><span class="t">Incident</span><span class="d">Crashing pods, roll back, write the RCA</span></a>
+        <a href="lab.html#step-11"><span class="n">11</span><span class="t">Security</span><span class="d">RBAC, secrets, image scanning</span></a>
+        <a href="lab.html#step-12"><span class="n">12</span><span class="t">Air-gapped</span><span class="d">Ship to a site with no internet</span></a>
+      </nav>
+    </section>
+
+    <section class="section" aria-labelledby="plan">
+      <h2 id="plan">A simple three-day plan</h2>
+      <p>About two hours a day. Each step tells you what to do in plain words and explains every command after you run it.</p>
+      <ol class="how">
+        <li><strong>Day 1: lab steps 1 to 6</strong><span>From code to a running app on Kubernetes. Then read the Git, Docker, JFrog, Terraform, Kubernetes and Helm questions.</span></li>
+        <li><strong>Day 2: lab steps 7 to 12</strong><span>Pipelines, monitoring, an incident, security, air-gapped delivery. Then the Azure DevOps, Jenkins, troubleshooting and security questions.</span></li>
+        <li><strong>Day 3: projects and flashcards</strong><span>Practise explaining each resume project out loud, answer the resume-line questions, then run flashcards on all topics.</span></li>
+      </ol>
+    </section>
+
+    <section class="section" aria-labelledby="jd">
+      <h2 id="jd">The job description, and where to practise each part</h2>
+      <p>Every must-have line from the Applied Materials DevOps role, mapped to a lab step or a question set.</p>
+      <div class="table-wrap">
+        <table class="table jdmap">
+          <thead><tr><th>From the job description</th><th>Practise here</th></tr></thead>
+          <tbody>
+            <tr><td>CI/CD pipelines with Jenkins and Azure DevOps</td><td><a href="lab.html#step-7">Step 7, Azure DevOps</a>, <a href="lab.html#step-8">step 8, Jenkins</a>, <a href="interview.html#ado">questions</a></td></tr>
+            <tr><td>Artefacts, images and packages in JFrog Artifactory</td><td><a href="lab.html#step-4">Step 4, JFrog</a>, <a href="interview.html#jfrog">questions</a></td></tr>
+            <tr><td>Deploy and troubleshoot on AKS, on-prem, Rancher, vanilla Kubernetes and EKS</td><td><a href="lab.html#step-6">Step 6</a>, <a href="lab.html#step-10">step 10</a>, <a href="lab.html#step-12">step 12</a>, <a href="interview.html#airgap">on-prem and EKS questions</a></td></tr>
+            <tr><td>Infrastructure with Terraform</td><td><a href="lab.html#step-5">Step 5, Terraform</a>, <a href="interview.html#terraform">questions</a></td></tr>
+            <tr><td>Pipelines for Python, FastAPI or Flask, React and ML models</td><td><a href="lab.html#step-3">Step 3</a> (the app is FastAPI with an ML model), <a href="interview.html#cicd">CI/CD questions</a>, <a href="interview.html#ml">ML questions</a></td></tr>
+            <tr><td>Docker, Helm and Kubernetes</td><td><a href="lab.html#step-3">Step 3</a>, <a href="lab.html#step-6">step 6</a>, <a href="interview.html#k8s">questions</a></td></tr>
+            <tr><td>Packaging and artefact transfer for air-gapped sites</td><td><a href="lab.html#step-12">Step 12, air-gapped</a></td></tr>
+            <tr><td>Monitoring, logging and alerting: Prometheus, Grafana, Splunk, OpenSearch</td><td><a href="lab.html#step-9">Step 9, monitoring</a>, <a href="interview.html#monitoring">questions</a></td></tr>
+            <tr><td>Releases, rollbacks and production deployments</td><td><a href="lab.html#step-7">Step 7</a> (approval gate), <a href="lab.html#step-10">step 10</a> (rollback)</td></tr>
+            <tr><td>Troubleshooting CI/CD, Kubernetes, networking and apps</td><td><a href="lab.html#step-10">Step 10</a>, <a href="interview.html#troubleshoot">12 scenario questions</a></td></tr>
+            <tr><td>RBAC, secrets, container security, vulnerability fixes</td><td><a href="lab.html#step-11">Step 11, security</a>, <a href="interview.html#security">questions</a></td></tr>
+            <tr><td>Scripts in Python, Bash or PowerShell</td><td><a href="interview.html#scripting">Scripting questions</a>, the real <a href="sample-project/scripts/airgap-bundle.sh">air-gap script</a></td></tr>
+            <tr><td>Documentation, runbooks, incidents and root-cause analysis</td><td><a href="lab.html#step-10">Step 10</a> (you write an RCA)</td></tr>
+            <tr><td>Good to have: HPC, Slurm, GPU, Databricks, MLflow, LLM and RAG</td><td><a href="interview.html#hpc">HPC and Slurm</a>, <a href="interview.html#ml">ML and AI</a></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="more">
+      <h2 id="more">After the lab</h2>
+      <p>Three more pages to get ready for the face-to-face round.</p>
+      <div class="cards">
+        <a class="card" href="projects.html"><h3>Resume projects</h3><p>ILLUMINARY, NNMI and Semvis: how each one is built and shipped, and the questions each resume line invites.</p></a>
+        <a class="card" href="interview.html"><h3>Interview Q&amp;A</h3><p>Around 140 questions in 18 topics, with short answers, search and flashcards.</p></a>
+        <a class="card" href="real.html"><h3>Practise for real</h3><p>Run the same project on your own laptop for free: Docker Desktop, Helm, Terraform, a free Azure DevOps organization, Jenkins.</p></a>
+      </div>
+    </section>
+  </main>
+  <footer class="footer"><div class="footer__in"><span>Everything in the lab is simulated in your browser. Names like contoso-semi and contoso.jfrog.io are made up for practice.</span><a href="sample-project/README.md">The sample project’s real files</a></div></footer>
+</body>
+</html>

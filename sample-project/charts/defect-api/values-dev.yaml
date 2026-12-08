@@ -1,0 +1,4 @@
+# Dev environment on AKS: one public IP so testers can reach it
+replicaCount: 2
+service:
+  type: LoadBalancer

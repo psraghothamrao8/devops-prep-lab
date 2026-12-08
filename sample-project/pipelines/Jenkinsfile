@@ -1,0 +1,62 @@
+// Nightly build: test, build the image, push to JFrog, publish a quality report.
+// For a Java (Maven) service the "Unit tests" stage would be: sh 'mvn -B clean verify'
+pipeline {
+  agent any
+
+  triggers {
+    cron('H 2 * * *')   // every night around 2 AM
+  }
+
+  environment {
+    IMAGE = "contoso.jfrog.io/docker-local/defect-api"
+    TAG   = "nightly-${env.BUILD_NUMBER}"
+  }
+
+  options {
+    timestamps()
+    buildDiscarder(logRotator(numToKeepStr: '30'))
+  }
+
+  stages {
+    stage('Checkout') {
+      steps { checkout scm }
+    }
+
+    stage('Unit tests') {
+      steps {
+        sh 'pip install -r requirements-dev.txt'
+        sh 'pytest -q --junitxml=reports/junit.xml'
+      }
+    }
+
+    stage('Docker build') {
+      steps { sh 'docker build -t $IMAGE:$TAG .' }
+    }
+
+    stage('Push to JFrog') {
+      steps {
+        withCredentials([usernamePassword(credentialsId: 'jfrog-creds',
+                         usernameVariable: 'JF_USER', passwordVariable: 'JF_TOKEN')]) {
+          sh 'echo "$JF_TOKEN" | docker login contoso.jfrog.io -u "$JF_USER" --password-stdin'
+          sh 'docker push $IMAGE:$TAG'
+        }
+      }
+    }
+
+    stage('Nightly report') {
+      steps {
+        sh './scripts/smoke-test.sh > reports/nightly.txt || true'
+      }
+    }
+  }
+
+  post {
+    always {
+      junit 'reports/junit.xml'
+      archiveArtifacts artifacts: 'reports/**', allowEmptyArchive: true
+    }
+    failure {
+      echo 'Nightly build failed - notify the team (email or Teams webhook)'
+    }
+  }
+}

@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Resume projects explained | DevOps Prep Lab</title>
+  <meta name="description" content="How to explain the ILLUMINARY, NNMI and Semvis projects in a DevOps interview: architecture, the DevOps work, and the questions each resume line invites.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500&family=Atkinson+Hyperlegible+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar__in">
+      <a class="brand" href="index.html" aria-label="DevOps Prep Lab home">DevOps Prep Lab</a>
+      <nav class="nav" aria-label="Main">
+        <a href="index.html">Start here</a>
+        <a href="lab.html">Guided lab</a>
+        <a href="projects.html" aria-current="page">Resume projects</a>
+        <a href="interview.html">Interview Q&amp;A</a>
+        <a href="real.html">Practise for real</a>
+      </nav>
+    </div>
+  </header>
+  <main class="page">
+    <h1 style="font-size:var(--text-3xl)">The resume projects, explained simply</h1>
+    <p class="lead ink2" style="margin-top:var(--space-sm)">For each project: what the product does, how it is built and shipped, and what to say about the DevOps work. Then the questions each resume line is likely to bring up.</p>
+    <p class="note" style="margin-top:var(--space-lg);max-width:80ch">The interviewers are from Applied Materials and know these inspection products far better than any DevOps engineer. Keep the product part to one or two sentences and spend your time on the DevOps work: pipelines, packaging, clusters, deployments, monitoring and fixes. Talk about what you really did or practised in the lab, and say “I have not worked on that, but this is how I would approach it” when that is the truth. Interviewers respect that.</p>
+
+    <section class="proj" aria-labelledby="p1">
+      <div class="proj__head">
+        <h2 id="p1">ILLUMINARY: optical wafer inspection</h2>
+        <p>An inspection tool scans each wafer with a laser and finds defects. The defect data is collected, and ML models use it to predict and track product quality, so the fab can catch problems early and raise yield.</p>
+      </div>
+      <div class="proj__grid">
+        <div class="stack">
+          <div class="arch" aria-label="ILLUMINARY architecture">
+            <div class="arch__lane"><span>In the fab (on-prem, often air-gapped)</span><div class="arch__row"><span class="arch__box">Laser-scan inspection tool</span><span class="arch__arrow"><span aria-hidden="true">→</span><span class="visually-hidden">to</span></span><span class="arch__box">Edge data collector</span><span class="arch__arrow"><span aria-hidden="true">→</span><span class="visually-hidden">to</span></span><span class="arch__box">On-prem Kubernetes</span></div></div>
+            <div class="arch__lane"><span>Services</span><div class="arch__row"><span class="arch__box">Defect ingestion API (Python, FastAPI)</span><span class="arch__arrow"><span aria-hidden="true">→</span><span class="visually-hidden">to</span></span><span class="arch__box">ML defect classifier (GPU)</span><span class="arch__arrow"><span aria-hidden="true">→</span><span class="visually-hidden">to</span></span><span class="arch__box">Defect database</span><span class="arch__arrow"><span aria-hidden="true">→</span><span class="visually-hidden">to</span></span><span class="arch__box">Dashboard (React)</span></div></div>
+            <div class="arch__lane"><span>DevOps (your part)</span><div class="arch__row"><span class="arch__box dev">Azure Repos</span><span class="arch__arrow"><span aria-hidden="true">→</span><span class="visually-hidden">to</span></span><span class="arch__box dev">Azure Pipelines</span><span class="arch__arrow"><span aria-hidden="true">→</span><span class="visually-hidden">to</span></span><span class="arch__box dev">JFrog</span><span class="arch__arrow"><span aria-hidden="true">→</span><span class="visually-hidden">to</span></span><span class="arch__box dev">AKS dev and test</span><span class="arch__arrow"><span aria-hidden="true">→</span><span class="visually-hidden">to</span></span><span class="arch__box dev">Offline bundle to the fab</span><span class="arch__arrow"><span aria-hidden="true">→</span><span class="visually-hidden">to</span></span><span class="arch__box dev">Prometheus and Grafana</span></div></div>
+          </div>
+          <div>
+            <h3 class="sub">The DevOps work on a project like this</h3>
+            <ol class="steps-list">
+              <li><strong>Pipelines:</strong> multi-stage Azure DevOps YAML for each service, with tests, scans and approval gates before release.</li>
+              <li><strong>Infrastructure:</strong> AKS clusters provisioned with Terraform, upgrades, monitoring add-ons, networking.</li>
+              <li><strong>Packaging:</strong> Docker images and Helm charts in JFrog, promoted from local to release repositories.</li>
+              <li><strong>Delivery to fabs:</strong> offline bundles (image tars, chart packages, checksums) for sites with no internet.</li>
+              <li><strong>Operations:</strong> security audits of the clusters, image scanning, dashboards and alerts, incident fixes.</li>
+            </ol>
+          </div>
+          <div class="lablinks"><span class="small muted">Practise it:</span><a href="lab.html#step-5">Terraform AKS</a><a href="lab.html#step-7">Azure DevOps</a><a href="lab.html#step-11">security audit</a><a href="lab.html#step-12">air-gapped delivery</a></div>
+        </div>
+        <div class="stack">
+          <div class="say">
+            <p><strong>Shape of a good 60-second answer.</strong> Fill in your own details.</p>
+            <p>“ILLUMINARY is an optical wafer inspection platform. A laser scan finds defects, and the defect data feeds ML models that track quality, so the fab improves yield.”</p>
+            <p>“The services are Python APIs and ML models, containerised and deployed on Kubernetes: AKS for development and test, on-prem clusters at the fab sites.”</p>
+            <p>“My part was [the pipelines, the AKS clusters, the Terraform, the release gates: whatever you actually owned]. For example, [one concrete thing you did and its result].”</p>
+          </div>
+          <details class="qa"><summary><span>How was the ML model deployed?</span></summary><div class="qa__a"><p>As a container with a small serving API, deployed with Helm. The model file is either baked into the image or loaded from storage at startup; a readiness or startup probe stops traffic until it is loaded. GPU pods request nvidia.com/gpu and run on a tainted GPU node pool. Model versions are tagged so you can roll back like any release.</p></div></details>
+          <details class="qa"><summary><span>How do you deploy to a fab with no internet?</span></summary><div class="qa__a"><p>Build an offline bundle on a connected machine: docker save for the images, helm package for the chart, checksums. Transfer on approved media, verify checksums, docker load, push to the internal registry, then helm install pointing at that registry. It is exactly lab step 12.</p></div></details>
+          <details class="qa"><summary><span>What did your Kubernetes security audits cover?</span></summary><div class="qa__a"><p>Cluster version and patches, who has cluster-admin, pods running as root or privileged, services exposed publicly, NetworkPolicies, how secrets are stored, image scan results (Trivy or Xray), and CIS benchmark checks with kube-bench. Findings go into tickets with an owner and a date.</p></div></details>
+          <details class="qa"><summary><span>How did you automate temporary test environments?</span></summary><div class="qa__a"><p>A pipeline that runs Terraform (or creates a namespace) for the branch or test run, deploys the app with Helm, runs the tests, and always destroys everything at the end, even when tests fail. That saves cost and avoids forgotten environments.</p></div></details>
+          <details class="qa"><summary><span>What does “workspace creation, initialization and state migrations” mean?</span></summary><div class="qa__a"><p>Terraform work when a new environment is onboarded: create a separate state for it (terraform workspace new, or a new state key in the backend), run terraform init, and move state safely when code is reorganised or the backend changes, using terraform init -migrate-state, terraform state mv, or moved blocks, always with a backup and a plan that shows no unexpected changes.</p></div></details>
+        </div>
+      </div>
+    </section>
+
+    <section class="proj" aria-labelledby="p2">
+      <div class="proj__head">
+        <h2 id="p2">NNMI: network node management for telecom networks</h2>
+        <p>A tool to manage and operate telecom networks: it discovers devices, shows network status on a dashboard, stores base-station events, analyses traffic, lets engineers configure new networks and shows network details as graphs.</p>
+      </div>
+      <div class="proj__grid">
+        <div class="stack">
+          <div class="arch" aria-label="NNMI architecture">
+            <div class="arch__lane"><span>Network</span><div class="arch__row"><span class="arch__box">Base stations, routers, switches</span><span class="arch__arrow"><span aria-hidden="true">→</span><span class="visually-hidden">to</span></span><span class="arch__box">Discovery service</span><span class="arch__arrow">and</span><span class="arch__box">Event collector</span></div></div>
+            <div class="arch__lane"><span>Application modules</span><div class="arch__row"><span class="arch__box">Traffic analyser</span><span class="arch__box">Configuration service</span><span class="arch__box">Event store</span><span class="arch__arrow"><span aria-hidden="true">→</span><span class="visually-hidden">to</span></span><span class="arch__box">Dashboard and graphs</span></div></div>
+            <div class="arch__lane"><span>DevOps (your part)</span><div class="arch__row"><span class="arch__box dev">Git</span><span class="arch__arrow"><span aria-hidden="true">→</span><span class="visually-hidden">to</span></span><span class="arch__box dev">Jenkins nightly build (Maven)</span><span class="arch__arrow"><span aria-hidden="true">→</span><span class="visually-hidden">to</span></span><span class="arch__box dev">Docker image per module</span><span class="arch__arrow"><span aria-hidden="true">→</span><span class="visually-hidden">to</span></span><span class="arch__box dev">JFrog</span><span class="arch__arrow"><span aria-hidden="true">→</span><span class="visually-hidden">to</span></span><span class="arch__box dev">Daily quality report</span></div></div>
+          </div>
+          <div>
+            <h3 class="sub">The DevOps work on a project like this</h3>
+            <ol class="steps-list">
+              <li><strong>Nightly builds:</strong> a Jenkins job on a cron trigger builds every module with Maven and runs the tests.</li>
+              <li><strong>Daily report:</strong> test results, build status and image versions published every morning, so quality problems surface the next day.</li>
+              <li><strong>Containers:</strong> each module packaged as its own Docker image, so it runs the same in every environment.</li>
+              <li><strong>Image size:</strong> multi-stage builds and slim bases to keep images small and builds fast.</li>
+              <li><strong>Artifacts:</strong> Maven, npm and Docker artifacts in JFrog with retention, access and replication rules.</li>
+            </ol>
+          </div>
+          <div class="lablinks"><span class="small muted">Practise it:</span><a href="lab.html#step-3">Docker</a><a href="lab.html#step-4">JFrog</a><a href="lab.html#step-8">Jenkins nightly build</a></div>
+        </div>
+        <div class="stack">
+          <div class="say">
+            <p><strong>Shape of a good 60-second answer.</strong></p>
+            <p>“NNMI manages telecom networks: it discovers devices, collects base-station events, analyses traffic and shows network health on dashboards.”</p>
+            <p>“It was built as separate modules. On the DevOps side we had Jenkins nightly builds with Maven, each module containerised with Docker, artifacts in JFrog, and a daily quality report.”</p>
+            <p>“My part was [what you owned], for example [one improvement, such as making images smaller or builds faster].”</p>
+          </div>
+          <details class="qa"><summary><span>What did the nightly build do, step by step?</span></summary><div class="qa__a"><p>Triggered by cron (H 2 * * *): check out main, mvn -B clean verify to compile, test and package each module, publish JUnit results, build and push a Docker image per module to JFrog tagged with the build number, run a smoke test, archive the reports and send the summary to the team. A failed stage stops the rest and notifies the team.</p></div></details>
+          <details class="qa"><summary><span>How did you make the Docker images smaller?</span></summary><div class="qa__a"><p>Multi-stage builds (Maven and the JDK in the build stage, only the JRE and the jar in the final stage), slim base images, a .dockerignore, fewer layers, and ordering the Dockerfile so dependency layers are cached between builds.</p></div></details>
+          <details class="qa"><summary><span>How did you integrate Jenkins with Maven and Docker?</span></summary><div class="qa__a"><p>Maven is configured as a Jenkins tool (or comes in a build agent image), the Jenkinsfile calls mvn in a stage, Maven pulls dependencies through a JFrog remote repository, and Docker builds run on an agent that has Docker, logging in to JFrog with credentials from the Jenkins store inside withCredentials.</p></div></details>
+          <details class="qa"><summary><span>What retention and replication rules did you set in JFrog?</span></summary><div class="qa__a"><p>Retention: keep the last N builds or tags per artifact, clean up snapshots and untagged images on a schedule. Access: groups and permission targets so teams can write only to their repositories. Replication: push or pull replication to another Artifactory instance, for example for another site or for disaster recovery.</p></div></details>
+        </div>
+      </div>
+    </section>
+
+    <section class="proj" aria-labelledby="p3">
+      <div class="proj__head">
+        <h2 id="p3">Semvis (SEM-Vision): defect review</h2>
+        <p>An inspection and review tool that finds defects on wafers. Several layers of filters remove noise so only real, high-quality defects come through, and the defect data is used to predict and monitor product quality.</p>
+      </div>
+      <div class="proj__grid">
+        <div class="stack">
+          <div class="arch" aria-label="Semvis architecture">
+            <div class="arch__lane"><span>Data flow</span><div class="arch__row"><span class="arch__box">Review tool images</span><span class="arch__arrow"><span aria-hidden="true">→</span><span class="visually-hidden">to</span></span><span class="arch__box">Noise filter layer 1, 2, 3</span><span class="arch__arrow"><span aria-hidden="true">→</span><span class="visually-hidden">to</span></span><span class="arch__box">Defect classification (ML)</span><span class="arch__arrow"><span aria-hidden="true">→</span><span class="visually-hidden">to</span></span><span class="arch__box">Defect store</span><span class="arch__arrow"><span aria-hidden="true">→</span><span class="visually-hidden">to</span></span><span class="arch__box">Yield analytics</span></div></div>
+            <div class="arch__lane"><span>Platform</span><div class="arch__row"><span class="arch__box">Azure VNets, subnets, peering</span><span class="arch__box">NSGs and Azure Firewall</span><span class="arch__box">Application Gateway with WAF</span><span class="arch__box">Kubernetes</span></div></div>
+            <div class="arch__lane"><span>DevOps (your part)</span><div class="arch__row"><span class="arch__box dev">Pipelines per service</span><span class="arch__arrow"><span aria-hidden="true">→</span><span class="visually-hidden">to</span></span><span class="arch__box dev">Docker and JFrog</span><span class="arch__arrow"><span aria-hidden="true">→</span><span class="visually-hidden">to</span></span><span class="arch__box dev">Deploy with Helm</span><span class="arch__arrow"><span aria-hidden="true">→</span><span class="visually-hidden">to</span></span><span class="arch__box dev">Monitoring</span></div></div>
+          </div>
+          <div>
+            <h3 class="sub">The DevOps work on a project like this</h3>
+            <ol class="steps-list">
+              <li><strong>Each filter as a service:</strong> its own image and version, so one filter can change without redeploying the rest.</li>
+              <li><strong>Configuration as code:</strong> filter thresholds kept in Helm values or ConfigMaps, reviewed in pull requests.</li>
+              <li><strong>Network security:</strong> VNets and peering for private traffic, NSGs and Azure Firewall to filter it, Application Gateway with WAF in front of web endpoints.</li>
+              <li><strong>Day-to-day Azure:</strong> resource groups, VMs, storage and Microsoft Entra ID (Azure AD) access.</li>
+            </ol>
+          </div>
+          <div class="lablinks"><span class="small muted">Practise it:</span><a href="lab.html#step-6">Kubernetes and Helm</a><a href="lab.html#step-9">monitoring</a><a href="interview.html#azure">Azure questions</a></div>
+        </div>
+        <div class="stack">
+          <div class="say">
+            <p><strong>Shape of a good 60-second answer.</strong></p>
+            <p>“Semvis is a defect review tool. Images go through several noise filters so only real defects are kept, then the defect data is used to monitor quality.”</p>
+            <p>“On the DevOps side the processing steps ran as separate services with their own pipelines and images, on Azure networking we secured with NSGs, Azure Firewall and Application Gateway with WAF.”</p>
+            <p>“My part was [what you owned].”</p>
+          </div>
+          <details class="qa"><summary><span>NSG, Azure Firewall and Application Gateway WAF: what is the difference?</span></summary><div class="qa__a"><p>An NSG is a simple allow or deny list by IP, port and protocol on a subnet or network card. Azure Firewall is a central, managed firewall for a whole network, with rules by domain name, threat intelligence and logging, often in a hub VNet. Application Gateway is a layer-7 (HTTP) load balancer; its WAF blocks web attacks such as SQL injection and cross-site scripting.</p></div></details>
+          <details class="qa"><summary><span>What should you know about VNet peering?</span></summary><div class="qa__a"><p>It connects two VNets over Microsoft’s backbone with private IPs. Address spaces must not overlap, and peering is not transitive: if A peers with B and B with C, A cannot reach C unless you peer them too or route through a hub firewall.</p></div></details>
+          <details class="qa"><summary><span>How would you deploy an image-processing pipeline like the filters?</span></summary><div class="qa__a"><p>Each stage as its own container, connected by a queue or storage, deployed with Helm. Version every filter image, keep thresholds in values files, scale stages independently (KEDA on queue length), put GPU stages on a GPU node pool, and watch throughput and error rate per stage.</p></div></details>
+          <details class="qa"><summary><span>How did you manage Azure Active Directory (Entra ID) access?</span></summary><div class="qa__a"><p>Users in groups, Azure RBAC roles assigned to groups at the right scope (subscription, resource group, resource), service principals or managed identities for automation, least privilege, and regular access reviews.</p></div></details>
+        </div>
+      </div>
+    </section>
+
+    <section class="proj" aria-labelledby="lines">
+      <div class="proj__head">
+        <h2 id="lines">Questions each resume line invites</h2>
+        <p>Interviewers read the resume and ask “how exactly did you do that?”. Short answers for each line.</p>
+      </div>
+      <div class="qa-list" style="margin-top:var(--space-lg)">
+        <details class="qa"><summary><span>“Implemented release gating and approval workflows in Azure Pipelines.” How?</span></summary><div class="qa__a"><p>Deployment jobs target environments. On the prod environment: an approval from the release managers group, branch control so only main can deploy, and business-hours checks. Before that, quality gates in the pipeline: unit tests, SonarQube quality gate, Trivy scan with --exit-code 1 on HIGH and CRITICAL. You did this in lab step 7.</p></div></details>
+        <details class="qa"><summary><span>“Provisioned and maintained AKS clusters including version upgrades, monitoring and networking.” Walk me through an upgrade.</span></summary><div class="qa__a"><p>Check az aks get-upgrades, read deprecations, upgrade dev first and test, then the control plane, then each node pool (surge nodes, drain, PodDisruptionBudgets respected), one minor version at a time. Monitoring: Container insights or Prometheus. Networking: Azure CNI, VNet, NSGs.</p></div></details>
+        <details class="qa"><summary><span>“Performed regular Kubernetes security audits.” What tools?</span></summary><div class="qa__a"><p>kube-bench for CIS checks, Trivy for images and cluster misconfigurations, kubectl auth can-i and RBAC reviews, Pod Security Admission levels, a look for privileged or root pods and public services. You practised RBAC checks and Trivy in lab step 11.</p></div></details>
+        <details class="qa"><summary><span>“Automated provisioning and teardown of temporary test environments.” How did you make sure they were deleted?</span></summary><div class="qa__a"><p>The destroy stage runs with condition always(), so it runs even when tests fail. Resources carry tags with an owner and expiry date, and a scheduled job cleans up anything older than its expiry.</p></div></details>
+        <details class="qa"><summary><span>“Used Claude Code to draft pipelines and Terraform, with human review.” How do you keep that safe?</span></summary><div class="qa__a"><p>The AI only drafts. Every change goes through a pull request, a human reads it, terraform plan or a pipeline dry run shows what it will do, and it is tested in dev first. No secrets or customer data go into the tool.</p></div></details>
+        <details class="qa"><summary><span>“Administered JFrog Artifactory for Maven, npm and Docker.” What did administering involve?</span></summary><div class="qa__a"><p>Creating local, remote and virtual repositories, users, groups and permission targets, access tokens for pipelines, retention and cleanup policies, replication, Xray policies, and watching storage. You practised push, Xray and promotion in lab step 4.</p></div></details>
+        <details class="qa"><summary><span>“Optimized Docker images to reduce size.” By how much, and how?</span></summary><div class="qa__a"><p>Explain the method (multi-stage, slim base, .dockerignore, layer ordering) and give a number only if you remember a real one. “Roughly halved” is fine if true; never invent an exact figure.</p></div></details>
+        <details class="qa"><summary><span>“Designed VNets, subnets and peering.” How do you plan address space?</span></summary><div class="qa__a"><p>Give each environment its own non-overlapping range (for example 10.20.0.0/16 for dev), carve subnets by purpose (AKS nodes, private endpoints, gateway), leave room to grow (Azure CNI uses many IPs), and keep a central record so peered networks never overlap.</p></div></details>
+        <details class="qa"><summary><span>“Argo CD and Ansible” are in your skills. Where do they fit?</span></summary><div class="qa__a"><p>Argo CD is GitOps for Kubernetes: it watches a Git repo of manifests or Helm values and keeps the cluster in sync, so a deployment is a merged pull request. Ansible configures servers over SSH with playbooks, useful for VMs and on-prem nodes (packages, users, config files) where Kubernetes is not used.</p></div></details>
+      </div>
+    </section>
+  </main>
+  <footer class="footer"><div class="footer__in"><span>Product descriptions here are simplified, from the resume, for interview practice.</span><a href="interview.html">Go to the full Q&amp;A</a></div></footer>
+</body>
+</html>

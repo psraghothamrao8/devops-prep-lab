@@ -1,0 +1,115 @@
+# Azure DevOps multi-stage pipeline: build -> scan -> publish -> deploy dev -> deploy prod
+trigger:
+  branches:
+    include: [main]
+
+pr:
+  branches:
+    include: [main]          # also runs as PR build validation
+
+variables:
+  imageRepo: contoso.jfrog.io/docker-local/defect-api
+  imageTag: $(Build.BuildNumber)
+
+stages:
+  - stage: Build
+    displayName: Build and test
+    jobs:
+      - job: build
+        pool:
+          vmImage: ubuntu-latest
+        steps:
+          - task: UsePythonVersion@0
+            inputs:
+              versionSpec: "3.11"
+          - script: |
+              pip install -r requirements-dev.txt
+              pytest -q --junitxml=test-results.xml
+            displayName: Unit tests
+          - task: PublishTestResults@2
+            inputs:
+              testResultsFiles: test-results.xml
+
+  - stage: Scan
+    displayName: Code quality and image scan
+    dependsOn: Build
+    jobs:
+      - job: scan
+        pool:
+          vmImage: ubuntu-latest
+        steps:
+          - script: docker build -t $(imageRepo):$(imageTag) .
+            displayName: Docker build
+          - script: |
+              trivy image --severity HIGH,CRITICAL --exit-code 1 $(imageRepo):$(imageTag)
+            displayName: Trivy scan (fail on HIGH or CRITICAL)
+
+  - stage: Publish
+    displayName: Publish to JFrog
+    dependsOn: Scan
+    jobs:
+      - job: push
+        pool:
+          vmImage: ubuntu-latest
+        steps:
+          - task: Docker@2
+            displayName: Login to JFrog
+            inputs:
+              command: login
+              containerRegistry: jfrog-docker     # service connection
+          - script: |
+              docker build -t $(imageRepo):$(imageTag) .
+              docker push $(imageRepo):$(imageTag)
+            displayName: Push image
+
+  - stage: DeployDev
+    displayName: Deploy to dev
+    dependsOn: Publish
+    jobs:
+      - deployment: dev
+        environment: defect-dev
+        pool:
+          vmImage: ubuntu-latest
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
+                - task: HelmDeploy@0
+                  inputs:
+                    connectionType: Kubernetes Service Connection
+                    kubernetesServiceEndpoint: aks-defect-dev
+                    namespace: defect
+                    command: upgrade
+                    chartType: FilePath
+                    chartPath: charts/defect-api
+                    releaseName: defect-api
+                    overrideValues: image.tag=$(imageTag)
+                    valueFile: charts/defect-api/values-dev.yaml
+                    arguments: --install --wait --atomic
+
+  - stage: DeployProd
+    displayName: Deploy to prod
+    dependsOn: DeployDev
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    jobs:
+      - deployment: prod
+        environment: defect-prod      # approval check is set on this environment
+        pool:
+          vmImage: ubuntu-latest
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: self
+                - task: HelmDeploy@0
+                  inputs:
+                    connectionType: Kubernetes Service Connection
+                    kubernetesServiceEndpoint: aks-defect-prod
+                    namespace: defect
+                    command: upgrade
+                    chartType: FilePath
+                    chartPath: charts/defect-api
+                    releaseName: defect-api
+                    overrideValues: image.tag=$(imageTag)
+                    arguments: --install --wait --atomic

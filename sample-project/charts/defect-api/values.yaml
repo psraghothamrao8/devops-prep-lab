@@ -1,0 +1,29 @@
+# Default settings. Each environment overrides only what differs
+# (values-dev.yaml, values-prod.yaml, values-local.yaml).
+replicaCount: 2
+
+image:
+  repository: contoso.jfrog.io/docker-local/defect-api
+  tag: "1.0.0"
+  pullPolicy: IfNotPresent
+
+# Secret that lets Kubernetes pull from JFrog (created with kubectl, never committed)
+imagePullSecrets:
+  - name: jfrog-pull
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 8000
+
+env:
+  APP_VERSION: "1.0.0"
+  MODEL_PATH: /models/defect-v1.onnx
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi

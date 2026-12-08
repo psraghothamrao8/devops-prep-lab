@@ -1,0 +1,31 @@
+# Prometheus alert rules (used with kube-prometheus-stack).
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: defect-api-alerts
+  namespace: monitoring
+  labels:
+    release: monitoring
+spec:
+  groups:
+    - name: defect-api
+      rules:
+        - alert: DefectApiHighErrorRate
+          # % of requests that returned 5xx over the last 5 minutes
+          expr: |
+            100 * sum(rate(http_requests_total{status=~"5.."}[5m]))
+                / sum(rate(http_requests_total[5m])) > 5
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "defect-api error rate above 5%"
+            runbook: "Check recent deployments, then pod logs. Roll back with helm rollback if a release caused it."
+
+        - alert: DefectApiPodsCrashLooping
+          expr: increase(kube_pod_container_status_restarts_total{namespace="defect"}[10m]) > 3
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "defect-api pods are restarting repeatedly"

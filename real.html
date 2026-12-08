@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Practise for real, free | DevOps Prep Lab</title>
+  <meta name="description" content="Run the sample project for real on a Windows laptop with free tools: Docker Desktop, Kubernetes, Helm, Terraform, a free Azure DevOps organization and Jenkins.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500&family=Atkinson+Hyperlegible+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar__in">
+      <a class="brand" href="index.html" aria-label="DevOps Prep Lab home">DevOps Prep Lab</a>
+      <nav class="nav" aria-label="Main">
+        <a href="index.html">Start here</a>
+        <a href="lab.html">Guided lab</a>
+        <a href="projects.html">Resume projects</a>
+        <a href="interview.html">Interview Q&amp;A</a>
+        <a href="real.html" aria-current="page">Practise for real</a>
+      </nav>
+    </div>
+  </header>
+  <main class="page" style="max-width:1040px">
+    <h1 style="font-size:var(--text-3xl)">Practise for real, for free</h1>
+    <p class="lead ink2" style="margin-top:var(--space-sm)">Optional. The guided lab is enough for the interview, but if there is time, the same project runs on a Windows laptop with free tools. No Azure subscription and no credit card needed.</p>
+    <p class="note note--cool" style="margin-top:var(--space-lg)">Commands are for PowerShell. Paste one block at a time. The project files are in the <a href="sample-project/README.md">sample-project</a> folder of this site’s repository.</p>
+
+    <div class="real-step" style="margin-top:var(--space-xl)">
+      <span class="n">1</span>
+      <div>
+        <h2>Install the tools</h2>
+        <p>Docker Desktop includes kubectl. After installing it, open Docker Desktop, go to Settings, then Kubernetes, and turn Kubernetes on (pick the kubeadm option). Restart PowerShell afterwards.</p>
+        <pre><code>winget install Docker.DockerDesktop
+winget install Git.Git
+winget install Helm.Helm
+winget install Hashicorp.Terraform
+winget install Microsoft.VisualStudioCode</code></pre>
+      </div>
+    </div>
+
+    <div class="real-step">
+      <span class="n">2</span>
+      <div>
+        <h2>Get the project and run it with Docker</h2>
+        <p>Clone this site’s repository, go into the sample project, build the image and call it. Same as lab step 3.</p>
+        <pre><code>git clone https://github.com/psraghothamrao8/devops-prep-lab.git
+cd devops-prep-lab\sample-project
+docker build -t defect-api:1.0.0 .
+docker run -d -p 8000:8000 --name defect-api defect-api:1.0.0
+curl.exe http://localhost:8000/health
+docker logs defect-api</code></pre>
+      </div>
+    </div>
+
+    <div class="real-step">
+      <span class="n">3</span>
+      <div>
+        <h2>Deploy it to Kubernetes with Helm</h2>
+        <p>values-local.yaml uses the image you just built, so no registry is needed. Port-forward lets you call it. Press Ctrl+C to stop the port-forward.</p>
+        <pre><code>kubectl get nodes
+helm install defect-api charts/defect-api -f charts/defect-api/values-local.yaml -n defect --create-namespace
+kubectl get pods -n defect
+kubectl port-forward svc/defect-api 8080:80 -n defect</code></pre>
+        <p>In a second PowerShell window: <code>curl.exe http://localhost:8080/health</code>. Then try scaling, deleting a pod, and helm upgrade and rollback, exactly as in lab steps 6 and 10. If the pods say ErrImageNeverPull, your Docker Desktop cluster is the kind type; switch it to kubeadm in settings.</p>
+      </div>
+    </div>
+
+    <div class="real-step">
+      <span class="n">4</span>
+      <div>
+        <h2>Real Terraform, no cloud account</h2>
+        <p>infra/local-docker uses the Docker provider, so init, plan, apply and destroy are real and nothing costs money.</p>
+        <pre><code>cd infra\local-docker
+terraform init
+terraform plan -out tfplan
+terraform apply tfplan
+curl.exe http://localhost:8001/health
+terraform state list
+terraform destroy</code></pre>
+      </div>
+    </div>
+
+    <div class="real-step">
+      <span class="n">5</span>
+      <div>
+        <h2>Prometheus and Grafana on your cluster</h2>
+        <p>kube-prometheus-stack installs Prometheus, Alertmanager and Grafana with ready-made Kubernetes dashboards. It needs a few GB of memory in Docker Desktop.</p>
+        <pre><code>helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+helm repo update
+helm install monitoring prometheus-community/kube-prometheus-stack -n monitoring --create-namespace
+kubectl get pods -n monitoring
+kubectl port-forward svc/monitoring-grafana 3000:80 -n monitoring</code></pre>
+        <p>Open http://localhost:3000 and sign in as admin. Get the password with:</p>
+        <pre><code>kubectl get secret monitoring-grafana -n monitoring -o jsonpath="{.data.admin-password}" | % { [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($_)) }</code></pre>
+      </div>
+    </div>
+
+    <div class="real-step">
+      <span class="n">6</span>
+      <div>
+        <h2>A real Azure DevOps pipeline, free</h2>
+        <p>An Azure DevOps organization is free for small teams and only needs a Microsoft account, not an Azure subscription. Use a self-hosted agent on your laptop, which is free and needs no approval.</p>
+        <ol class="steps-list">
+          <li>Go to dev.azure.com, sign in with a Microsoft account, and create an organization and a private project.</li>
+          <li><strong>Repos, Import:</strong> paste this site’s GitHub repository URL.</li>
+          <li><strong>Project settings, Agent pools, Default, New agent:</strong> follow the Windows steps to download the agent, then run config.cmd and run.cmd. You will create a personal access token for it during setup.</li>
+          <li><strong>Pipelines, New pipeline, Azure Repos Git, Existing YAML file:</strong> pick sample-project/pipelines/azure-pipelines-local.yml and run it.</li>
+          <li><strong>Pipelines, Environments, local-k8s, Approvals and checks:</strong> add yourself as an approver and run again to see the release gate.</li>
+        </ol>
+      </div>
+    </div>
+
+    <div class="real-step">
+      <span class="n">7</span>
+      <div>
+        <h2>Jenkins in a container</h2>
+        <p>Start Jenkins, sign in with the generated first-time password, install the suggested plugins, then create a Pipeline job and paste the small Jenkinsfile below to learn the UI: Build Now, Stage View, Console Output.</p>
+        <pre><code>docker run -d -p 8080:8080 -p 50000:50000 --name jenkins -v jenkins_home:/var/jenkins_home jenkins/jenkins:lts-jdk17
+docker exec jenkins cat /var/jenkins_home/secrets/initialAdminPassword</code></pre>
+        <pre><code>pipeline {
+  agent any
+  triggers { cron('H 2 * * *') }
+  stages {
+    stage('Checkout') { steps { echo 'git checkout would happen here' } }
+    stage('Build')    { steps { sh 'uname -a' } }
+    stage('Report')   { steps { echo 'Nightly report done' } }
+  }
+}</code></pre>
+      </div>
+    </div>
+
+    <div class="real-step">
+      <span class="n">8</span>
+      <div>
+        <h2>A registry, standing in for JFrog</h2>
+        <p>JFrog offers a free cloud trial if you want the real thing. For tag and push practice, a local registry works the same way.</p>
+        <pre><code>docker run -d -p 5000:5000 --name registry registry:2
+docker tag defect-api:1.0.0 localhost:5000/defect-api:1.0.0
+docker push localhost:5000/defect-api:1.0.0
+curl.exe http://localhost:5000/v2/_catalog</code></pre>
+      </div>
+    </div>
+
+    <div class="real-step">
+      <span class="n">9</span>
+      <div>
+        <h2>Clean up</h2>
+        <p>Free the memory when you are done.</p>
+        <pre><code>helm uninstall defect-api -n defect
+helm uninstall monitoring -n monitoring
+docker rm -f defect-api jenkins registry</code></pre>
+      </div>
+    </div>
+  </main>
+  <footer class="footer"><div class="footer__in"><span>Tool names and menus change over time. If a menu has moved, search the tool’s own docs for the same words.</span><a href="lab.html">Back to the guided lab</a></div></footer>
+</body>
+</html>
