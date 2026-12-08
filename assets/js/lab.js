@@ -185,6 +185,23 @@
         { id: "s11.pods", text: "Check the pods on the on-prem cluster", cmd: "kubectl get pods -n defect", match: new RegExp(K + "get (pods?|po)\\b.*defect"), check: (w) => { const c = w.kube.clusters["onprem-rke2"]; const r = c && c.releases["defect-api"]; return !!(r && r.values.repo.startsWith(S.INT_REG)); }, explain: "Running on the on-prem cluster, and nothing touched the internet. If you see ImagePullBackOff, the image is missing from registry.plant.local or the repository value is wrong." },
       ],
     },
+    {
+      id: "python", short: "Python and AI", tool: "Python, FastAPI, ML model", title: "Bonus: run the Python API and the ML model", panel: "api", term: true, cwd: "repo", topics: ["basics", "ml"],
+      prepare: (w) => S.ensure.cloned(w),
+      simple: "No Python knowledge needed. Install the app's libraries, run its tests, start the FastAPI server, and ask the ML model about a wafer. Every command is given to you.",
+      work: "When a pipeline's test step fails or a container will not start, DevOps engineers run these same commands to see why.",
+      tasks: [
+        { id: "s12.cat", text: "Skim the API code (look for the lines starting with @app)", cmd: "cat app/main.py", match: /^cat (\.\/)?app\/main\.py/, explain: "Each @app.get or @app.post line connects a web address to the function under it: /health, /version, /predict and /metrics. The whole API is about 60 lines." },
+        { id: "s12.ver", text: "Check the Python version", cmd: "python --version", match: /^python3? --version/, explain: "Python 3.11. The Dockerfile uses the same version (python:3.11-slim), so the laptop and the container behave the same." },
+        { id: "s12.pip", text: "Install the libraries the app needs", cmd: "pip install -r requirements-dev.txt", match: /^pip3? install -r .*requirements/, check: (w) => w.pipDone === true, explain: "pip read the list file and installed each library at the exact version written there. The Dockerfile runs the same kind of command. In a company the downloads come through JFrog's PyPI cache." },
+        { id: "s12.test", text: "Run the unit tests", cmd: "pytest -q", match: /^pytest/, explain: "2 passed. These are the same tests the pipeline runs first. If one fails, the pipeline stops before it builds anything." },
+        { id: "s12.run", text: "Start the API server", cmd: "uvicorn app.main:app --port 9000", match: /^uvicorn /, explain: "uvicorn is the web server that runs a FastAPI app. It now listens on port 9000. In the Docker image the same command is the last line (CMD), on port 8000." },
+        { id: "s12.health", text: "Call the health check", cmd: "curl localhost:9000/health", match: /^curl .*:9000\/health/, explain: "The server answered. This is exactly what the Kubernetes probes call." },
+        { id: "s12.predict", text: "Ask the ML model about a wafer", cmd: "curl -X POST localhost:9000/predict -H \"Content-Type: application/json\" -d '{\"wafer_id\":\"W-1042\",\"particle_count\":12,\"scratch_length_um\":80}'", match: /^curl .*:9000\/predict/, explain: "You sent the wafer's numbers as JSON (POST), and the model answered: scratch, confidence 0.93. Using a trained model to answer like this is called inference." },
+        { id: "s12.docs", ui: true, text: "On the right: open POST /predict, click Try it out, change particle_count to 300 and scratch_length_um to 10, then Execute" },
+        { id: "s12.model", text: "Look at the model", cmd: "cat app/model.py", match: /^cat (\.\/)?app\/model\.py/, explain: "Here the model is a few simple rules so it runs anywhere. A real one is a trained file loaded from MODEL_PATH. For DevOps it is a file to package, version, deploy and roll back like any release." },
+      ],
+    },
   ];
 
   const GENERIC = [
@@ -308,8 +325,9 @@
         const cmd = typeof t.cmd === "function" ? t.cmd(w) : t.cmd;
         return '<li class="task' + (done ? " is-done" : i === firstOpen ? " is-current" : "") + '"><span class="task__mark">' + CHECK + '</span><div><div class="task__text">' + e(t.text) + (done ? '<span class="visually-hidden"> (done)</span>' : "") + "</div>" + (cmd && !done ? '<div class="task__cmd"><code>' + e(cmd) + '</code><button type="button" class="btn btn--sm" data-put="' + i + '">Type it for me</button></div>' : "") + (!cmd && !done && i === firstOpen ? '<div class="small muted">Do this in the tool on the right.</div>' : "") + "</div></li>";
       }).join("") + "</ol>" +
-      (stepDone(s) ? '<div class="done-banner"><strong>Step done.</strong> ' + (st.step < STEPS.length - 1 ? "Next: " + e(STEPS[st.step + 1].title) + "." : allDone ? "All 12 steps are done: you built, shipped, automated, monitored, fixed, secured and delivered one service end to end. Now go through the Interview Q&A." : "Go back to any step still missing a check mark.") + "</div>" : "") +
+      (stepDone(s) ? '<div class="done-banner"><strong>Step done.</strong> ' + (st.step < STEPS.length - 1 ? "Next: " + e(STEPS[st.step + 1].title) + "." : allDone ? "All " + STEPS.length + " steps are done: you built, shipped, automated, monitored, fixed, secured and delivered one service end to end. Now go through the Interview Q&A." : "Go back to any step still missing a check mark.") + "</div>" : "") +
       '<div class="step-nav"><button type="button" class="btn" data-nav="-1"' + (st.step === 0 ? " disabled" : "") + '>Previous</button><button type="button" class="btn' + (stepDone(s) ? " btn--primary" : "") + '" data-nav="1"' + (st.step === STEPS.length - 1 ? " disabled" : "") + ">" + (stepDone(s) ? "Next step" : "Skip to next step") + "</button></div>" +
+      '<details class="qa-mini watch"><summary>Stuck? Watch this step being done</summary><video controls preload="none" playsinline src="assets/video/step-' + String(st.step + 1).padStart(2, "0") + '.mp4" aria-label="Video walkthrough of step ' + (st.step + 1) + '"></video><p class="small muted">Captions in the video say what to click. Pause it any time and copy the steps.</p></details>' +
       qaMini(s) +
       '<p class="small muted">Everything here is simulated in your browser. Progress is saved on this device. <button type="button" class="btn btn--ghost btn--sm" data-reset="1">Start over</button></p>';
     renderExplain();

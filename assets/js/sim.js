@@ -301,7 +301,8 @@
       "  terraform init, fmt, validate, plan, apply, output, state list",
       "  kubectl   get, describe, logs, create, apply, delete, scale, rollout, top, auth can-i, config",
       "  helm      install, upgrade, list, history, rollback, status, package, lint, template",
-      "  other     trivy image, jf rt ping, sha256sum, pytest",
+      "  python    python --version, pip install -r, pytest, uvicorn app.main:app --port 9000",
+      "  other     trivy image, jf rt ping, sha256sum",
       dim("Use the up and down arrow keys to repeat earlier commands. Ctrl+L clears the screen."),
     ]);
     return true;
@@ -364,8 +365,37 @@
     }
     return true;
   };
+  C.pip = C.pip3 = async (x) => {
+    const w = x.w, [sub, ...rest] = x.args;
+    if (sub === "--version") { x.print("pip 24.3.1 from /usr/lib/python3.11/site-packages/pip (python 3.11)"); return true; }
+    if (sub === "list" || sub === "freeze") { x.print(w.pipDone ? ["fastapi==0.115.6", "httpx==0.28.1", "prometheus-client==0.21.1", "pydantic==2.10.3", "pytest==8.3.4", "uvicorn==0.32.1"] : ["pip==24.3.1", "setuptools==75.6.0"]); return true; }
+    if (sub !== "install") { x.print("ERROR: unknown command \"" + (sub || "") + "\". Try pip install -r requirements-dev.txt"); return false; }
+    const ri = rest.indexOf("-r");
+    if (ri < 0 || !rest[ri + 1]) { x.print(tip("install from the list file: pip install -r requirements-dev.txt")); return false; }
+    const f = rest[ri + 1];
+    if (!files(w)[resolve(w, f)]) { x.print(bad("ERROR: Could not open requirements file: [Errno 2] No such file or directory: '" + f + "'")); x.print(tip("run it from ~/defect-inspection, where requirements-dev.txt is.")); return false; }
+    const dev = /dev/.test(f);
+    await x.stream(["Collecting fastapi==0.115.6 (from -r app/requirements.txt (line 1))", "  Downloading fastapi-0.115.6-py3-none-any.whl (94 kB)", "Collecting uvicorn==0.32.1 (from uvicorn[standard]==0.32.1)", "Collecting prometheus-client==0.21.1", "Collecting pydantic==2.10.3"].concat(dev ? ["Collecting pytest==8.3.4", "Collecting httpx==0.28.1"] : []).concat([dim("(downloading from the company's JFrog pypi-remote cache)"), ok("Successfully installed fastapi-0.115.6 pydantic-2.10.3 prometheus-client-0.21.1 uvicorn-0.32.1" + (dev ? " pytest-8.3.4 httpx-0.28.1" : ""))]), 140);
+    w.pipDone = w.pipDone || dev ? true : "app";
+    if (dev) w.pipDone = true;
+    return true;
+  };
+  C.uvicorn = async (x) => {
+    const w = x.w;
+    if (!w.pipDone) { x.print("bash: uvicorn: command not found"); x.print(tip("install the libraries first: pip install -r requirements-dev.txt")); return false; }
+    if (!inRepo(w) || w.cwd !== REPO) { x.print(bad('ERROR:    Error loading ASGI app. Could not import module "app.main".')); x.print(tip("run it from ~/defect-inspection.")); return false; }
+    const fl = parse(x.args, ["--port", "--host"]);
+    if (fl._[0] !== "app.main:app") { x.print(bad('ERROR:    Error loading ASGI app. Import string "' + (fl._[0] || "") + '" must be in format "<module>:<attribute>".')); x.print(tip("the app is app.main:app (file app/main.py, object app).")); return false; }
+    const port = String(fl.f["--port"] || "8000");
+    if (dk(w).containers.some((c) => c.status === "up" && c.port && c.port.split(":")[0] === port)) { x.print(bad("ERROR:    [Errno 98] error while attempting to bind on address ('127.0.0.1', " + port + "): address already in use")); x.print(tip("the Docker container from step 3 already uses that port. Use another one: --port 9000")); return false; }
+    await x.stream(["INFO:     Will watch for changes in these directories: ['/home/devops/defect-inspection']", "INFO:     Started server process [4182]", "INFO:     Waiting for application startup.", "INFO:     Application startup complete.", ok("INFO:     Uvicorn running on http://127.0.0.1:" + port + " (Press CTRL+C to quit)")], 140);
+    x.print(tip("a real server keeps this terminal busy until Ctrl+C. In this lab it keeps running in the background so you can type the next command."));
+    w.uvicorn = { port, requests: [] };
+    return true;
+  };
   C.pytest = async (x) => {
     if (!inRepo(x.w)) { x.print("ERROR: file or directory not found: tests"); return false; }
+    if (x.w.pipDone !== true) { x.print("bash: pytest: command not found"); x.print(tip("pytest is in requirements-dev.txt: pip install -r requirements-dev.txt")); return false; }
     await x.stream(["============================= test session starts ==============================", "platform linux -- Python 3.11.10, pytest-8.3.4", "collected 2 items", "", "tests/test_api.py ..                                                       [100%]", "", ok("============================== 2 passed in 0.41s ===============================")], 90);
     return true;
   };
@@ -673,6 +703,12 @@
     const path = u.pathname === "" ? "/" : u.pathname;
     if (u.hostname === "localhost" || u.hostname === "127.0.0.1") {
       const port = u.port || "80";
+      if (w.host === "laptop" && w.uvicorn && w.uvicorn.port === port) {
+        if (path === "/docs") { x.print(['<!DOCTYPE html>', "<html><head><title>defect-api - Swagger UI</title>", '<link type="text/css" rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui.css">', "..."]); x.print(tip("/docs is a web page. Open it in a browser: the panel on the right shows it.")); return true; }
+        const body = apiAnswer(path, method, fl.f["-d"]);
+        x.print(body);
+        return !body.includes("Not Found");
+      }
       const c = dk(w).containers.find((k) => k.status === "up" && k.port && k.port.split(":")[0] === port);
       if (!c) { x.print("curl: (7) Failed to connect to localhost port " + port + " after 0 ms: Couldn't connect to server"); x.print(tip(dk(w).containers.length ? "the container is not running on that port. Check docker ps." : "nothing is running yet. Start the container with docker run.")); return false; }
       const body = apiAnswer(path, method, fl.f["-d"]);

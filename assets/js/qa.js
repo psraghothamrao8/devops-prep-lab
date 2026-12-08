@@ -1,6 +1,7 @@
 /* Interview questions with short, simple answers. t = topic key. */
 window.QA_TOPICS = [
   ["general", "The role and your work"],
+  ["basics", "Python, FastAPI and AI basics"],
   ["cicd", "CI/CD basics"],
   ["git", "Git and Azure Repos"],
   ["docker", "Docker"],
@@ -21,6 +22,18 @@ window.QA_TOPICS = [
 ];
 
 window.QA = [
+  /* ---------- very basic Python, FastAPI, AI ---------- */
+  { t: "basics", q: "What is FastAPI?", a: ["A Python library for building web APIs quickly. You write small functions and connect each one to a web address, like /health or /predict. It also creates a test page at /docs automatically. Flask is an older, similar library."] },
+  { t: "basics", q: "What is an API endpoint?", a: ["A web address a program can call, like GET /health or POST /predict. GET reads something; POST sends data. The answer usually comes back as JSON."] },
+  { t: "basics", q: "What is requirements.txt?", a: ["The list of Python libraries the app needs, with exact versions. pip install -r requirements.txt installs them. The Dockerfile runs that command, so the image always has the same versions."], code: "pip install -r requirements.txt" },
+  { t: "basics", q: "How is a FastAPI app started?", a: ["With uvicorn, a small web server: uvicorn app.main:app --host 0.0.0.0 --port 8000. app.main is the file, app is the FastAPI object inside it. In Docker, that is the CMD line."], code: "uvicorn app.main:app --host 0.0.0.0 --port 8000" },
+  { t: "basics", q: "Why does the app have a /health endpoint?", a: ["So Kubernetes can check it. The readiness probe stops traffic until it answers, and the liveness probe restarts the container if it stops answering. Load balancers and smoke tests use it too."] },
+  { t: "basics", q: "What is a virtual environment (venv)?", a: ["A separate folder of Python libraries for one project, so projects do not clash. python -m venv .venv creates it. In Docker you usually do not need one, because the container is already separate."] },
+  { t: "basics", q: "What is the difference between training and inference?", a: ["Training is when the model learns from data: slow, done by data scientists, often on GPUs. Inference is using the trained model to answer, like /predict. DevOps mostly deploys and runs inference."] },
+  { t: "basics", q: "What do you need to deploy an ML model?", a: ["The model file, the serving code (often FastAPI), the libraries, and enough CPU, memory or a GPU. Package it in an image, deploy it with Helm, add a health check, and monitor latency and errors like any service."] },
+  { t: "basics", q: "What are an LLM and RAG, in one line each?", a: ["An LLM is a large language model that understands and writes text. RAG first searches your own documents and gives the best matches to the LLM, so it answers from your data instead of guessing."] },
+  { t: "basics", q: "How do you check a Python service is working after a deployment?", a: ["Call /health and expect {\"status\":\"ok\"}, call /version to confirm the new version, check the pods are Running with 0 restarts, and look at the error rate on the Grafana dashboard."], code: "curl http://<address>/health\ncurl http://<address>/version\nkubectl get pods -n defect" },
+
   /* ---------- general ---------- */
   { t: "general", q: "Walk me through your CI/CD flow, end to end.", a: ["A developer works on a feature branch and opens a pull request in Azure Repos. Branch policy runs a build check (unit tests, lint) and needs a reviewer.", "When it merges to main, the multi-stage pipeline runs: build and test, code and image scan (SonarQube, Trivy), docker build and push to JFrog tagged with the build number, Helm deploy to dev on AKS, then deploy to prod after an approval on the prod environment.", "Prometheus and Grafana watch it after release. If something goes wrong we roll back with helm rollback and write an RCA."], tip: "Draw it as boxes while you talk: repo, pipeline, JFrog, AKS dev, approval, AKS prod, Grafana. Interviewers love a diagram." },
   { t: "general", q: "What does your day to day look like as a DevOps engineer?", a: ["Keeping pipelines green and fixing failed builds, deploying releases, making infrastructure changes through Terraform, cluster upkeep such as AKS upgrades and node pools, helping developers onboard new services, handling alerts and incidents, and keeping runbooks up to date."] },

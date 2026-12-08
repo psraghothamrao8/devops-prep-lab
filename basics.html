@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Python, FastAPI and AI basics | DevOps Prep Lab</title>
+  <meta name="description" content="The very basics of Python, FastAPI and AI for a DevOps engineer, with a clickable API you can try without writing code.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500&family=Atkinson+Hyperlegible+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar__in">
+      <a class="brand" href="index.html" aria-label="DevOps Prep Lab home">DevOps Prep Lab</a>
+      <nav class="nav" aria-label="Main">
+        <a href="index.html">Start here</a>
+        <a href="lab.html">Guided lab</a>
+        <a href="basics.html" aria-current="page">Python and AI basics</a>
+        <a href="projects.html">Resume projects</a>
+        <a href="interview.html">Interview Q&amp;A</a>
+        <a href="real.html">Practise for real</a>
+      </nav>
+    </div>
+  </header>
+  <main class="page" style="max-width:1080px">
+    <h1 style="font-size:var(--text-3xl)">Python, FastAPI and AI: just the basics</h1>
+    <p class="lead ink2" style="margin-top:var(--space-sm)">A DevOps engineer does not write the app or train the model. You only need to recognise what you are packaging and deploying. Twenty minutes is enough.</p>
+
+    <section class="basic" aria-labelledby="b1">
+      <h2 id="b1">1. Python in five small pieces</h2>
+      <p>Python is the language the app is written in. Lines starting with # are notes for humans; Python ignores them.</p>
+      <div class="pairs">
+        <div><h3>A variable: a name for a value</h3><pre class="snip"><code>version = "1.0.0"     # text goes in quotes
+replicas = 3          # a number</code></pre></div>
+        <div><h3>A function: a named job you can run</h3><pre class="snip"><code>def health():                  # def = define a function
+    return {"status": "ok"}    # what it gives back</code></pre><p class="small muted">The spaces at the start matter in Python: they show what is inside the function.</p></div>
+        <div><h3>A decision</h3><pre class="snip"><code>if scratch_length &gt; 50:
+    defect = "scratch"
+else:
+    defect = "none"</code></pre></div>
+        <div><h3>Import: use code someone else wrote</h3><pre class="snip"><code>from fastapi import FastAPI    # bring in a library
+import os                      # built into Python</code></pre></div>
+        <div class="wide"><h3>Libraries come from requirements.txt</h3><pre class="snip"><code>pip install -r requirements.txt     # pip = Python's package installer</code></pre><p class="small muted">requirements.txt lists the libraries and exact versions (fastapi==0.115.6). The Dockerfile runs this same command. In a company, pip downloads them through a JFrog remote repository, and on an air-gapped site from a folder of downloaded files.</p></div>
+      </div>
+    </section>
+
+    <section class="basic" aria-labelledby="b2">
+      <h2 id="b2">2. FastAPI: a web API in a few lines</h2>
+      <p>An API is a set of web addresses (endpoints) that programs call. FastAPI is a Python library for building them. Flask is an older, similar one. This is the heart of our app, app/main.py, cut down:</p>
+      <div class="annot">
+        <pre class="snip"><code><span class="tok-c"># 1. Create the app</span>
+app = FastAPI()
+
+<span class="tok-c"># 2. GET /health answers "am I alive?"</span>
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+
+<span class="tok-c"># 3. POST /predict sends wafer data, gets a defect back</span>
+@app.post("/predict")
+def predict(scan: WaferScan):
+    defect, confidence = model.predict(scan.particle_count, scan.scratch_length_um)
+    return {"defect": defect, "confidence": confidence}</code></pre>
+        <dl class="kv annot__kv">
+          <dt>@app.get("/health")</dt><dd>The line starting with @ connects a web address to the function under it. GET means "read something".</dd>
+          <dt>POST</dt><dd>Means "send data". The wafer numbers travel in the request body as JSON.</dd>
+          <dt>JSON</dt><dd>The text format APIs use: {"key": "value"}. You will see it everywhere in DevOps.</dd>
+          <dt>uvicorn</dt><dd>The small web server that runs a FastAPI app. The Dockerfile's last line starts it on port 8000.</dd>
+          <dt>/docs</dt><dd>FastAPI builds a test page for every API automatically. Try a copy of it below.</dd>
+        </dl>
+      </div>
+      <h3 class="sub" style="margin-top:var(--space-lg)">Why DevOps cares about each endpoint</h3>
+      <table class="table" style="max-width:860px"><thead><tr><th>Endpoint</th><th>Who calls it</th></tr></thead><tbody>
+        <tr><td class="mono">/health</td><td>Kubernetes liveness and readiness probes, load balancers, the smoke test in the pipeline</td></tr>
+        <tr><td class="mono">/version</td><td>You, after a deployment, to confirm which version is running</td></tr>
+        <tr><td class="mono">/metrics</td><td>Prometheus, every 15 seconds, for the Grafana dashboards</td></tr>
+        <tr><td class="mono">/predict</td><td>The real users: the inspection tools and the dashboard</td></tr>
+      </tbody></table>
+    </section>
+
+    <section class="basic" aria-labelledby="b3">
+      <h2 id="b3">3. Try the API: no code needed</h2>
+      <p>This is how FastAPI's /docs page looks and works. Open an endpoint, click Try it out, then Execute. Change the wafer numbers and run it again.</p>
+      <div class="swagger" id="swagger"><noscript><p class="pad">Needs JavaScript.</p></noscript></div>
+    </section>
+
+    <section class="basic" aria-labelledby="b4">
+      <h2 id="b4">4. From one Python file to a running service</h2>
+      <ol class="chain">
+        <li><strong>main.py</strong><span>the code</span></li>
+        <li><strong>uvicorn</strong><span>runs it as a web server</span></li>
+        <li><strong>Dockerfile</strong><span>packs Python, libraries and code into an image</span></li>
+        <li><strong>JFrog</strong><span>stores the image</span></li>
+        <li><strong>Helm and Kubernetes</strong><span>run copies of it and keep them healthy</span></li>
+        <li><strong>Prometheus</strong><span>reads /metrics and watches it</span></li>
+      </ol>
+      <p class="small muted" style="margin-top:var(--space-sm)">That chain is the whole guided lab. Every step of it is your job; writing main.py is not.</p>
+    </section>
+
+    <section class="basic" aria-labelledby="b5">
+      <h2 id="b5">5. AI and ML: what a DevOps engineer needs to know</h2>
+      <div class="pairs">
+        <div><h3>A model</h3><p>A file that has learned a pattern from lots of examples. Ours learned what scratches and particles look like in wafer scans. To the platform it is just a file, sometimes a very large one.</p></div>
+        <div><h3>Training and inference</h3><p>Training is the slow learning part, done by data scientists, often on GPUs or an HPC cluster. Inference is using the trained model to answer, like our /predict. DevOps mostly runs inference services.</p></div>
+        <div><h3>Model serving</h3><p>Wrapping the model in an API (FastAPI, or tools like KServe, Triton or MLflow) so other systems can call it. Then it is deployed like any other service.</p></div>
+        <div><h3>GPU</h3><p>A graphics chip that makes models much faster. In Kubernetes, the pod asks for one (nvidia.com/gpu: 1) and runs on a special GPU node pool.</p></div>
+        <div><h3>MLflow and Databricks</h3><p>MLflow keeps track of experiments and stores model versions (the model registry). Databricks is a data platform that hosts it. The pipeline picks the approved model version from there.</p></div>
+        <div><h3>Model versions and rollback</h3><p>A new model can be worse than the old one, just like a new app release. Version every model, deploy it like code, watch it, and roll back if quality drops.</p></div>
+        <div><h3>LLM</h3><p>A large language model, like the one behind ChatGPT or Claude. Huge, needs big GPUs, or is used through a paid API with an API key, which is a secret.</p></div>
+        <div><h3>RAG</h3><p>Retrieval-augmented generation: before the LLM answers, the system searches your own documents (stored in a vector database) and gives the best matches to the LLM, so it answers from your data.</p></div>
+        <div class="wide"><h3>AI agent</h3><p>A program that lets an LLM take steps and use tools (call APIs, run queries) to finish a task. DevOps work: timeouts, rate limits, cost tracking, logs of every step, and giving each tool the smallest permissions possible.</p></div>
+      </div>
+      <div class="arch" style="margin-top:var(--space-lg)" aria-label="How an ML model reaches production">
+        <div class="arch__lane"><span>How a model reaches production</span><div class="arch__row"><span class="arch__box">Data scientist trains it</span><span class="arch__arrow"><span aria-hidden="true">→</span><span class="visually-hidden">to</span></span><span class="arch__box">Model registry (MLflow)</span><span class="arch__arrow"><span aria-hidden="true">→</span><span class="visually-hidden">to</span></span><span class="arch__box dev">Pipeline builds the serving image</span><span class="arch__arrow"><span aria-hidden="true">→</span><span class="visually-hidden">to</span></span><span class="arch__box dev">JFrog</span><span class="arch__arrow"><span aria-hidden="true">→</span><span class="visually-hidden">to</span></span><span class="arch__box dev">Kubernetes (GPU nodes)</span><span class="arch__arrow"><span aria-hidden="true">→</span><span class="visually-hidden">to</span></span><span class="arch__box dev">Monitoring</span></div></div>
+      </div>
+      <p class="small muted" style="margin-top:var(--space-xs)">The amber boxes are your part.</p>
+    </section>
+
+    <section class="basic" aria-labelledby="b6">
+      <h2 id="b6">6. Basic questions they may ask</h2>
+      <p>If you know these, you are fine for a DevOps role. Open each to check your answer.</p>
+      <div class="qa-list" id="basics-qa"></div>
+      <p class="small" style="margin-top:var(--space-md)"><a href="interview.html#ml">More ML and AI questions</a></p>
+    </section>
+  </main>
+  <footer class="footer"><div class="footer__in"><span>The API on this page is simulated in the browser and answers the same way the real sample app does.</span><a href="sample-project/app/main.py">The real main.py</a></div></footer>
+  <script src="assets/js/term.js"></script>
+  <script src="assets/js/qa.js"></script>
+  <script src="assets/js/swagger.js"></script>
+  <script src="assets/js/basics.js"></script>
+</body>
+</html>

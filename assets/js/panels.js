@@ -664,5 +664,33 @@
     },
   };
 
-  window.Panels = { explorer, git: gitPanel, docker: dockerDesk, jfrog, terraform: tfPortal, cluster, ado, jenkins, grafana, incident, security, airgap };
+  /* ---------- FastAPI /docs (Swagger UI) ---------- */
+  const api = {
+    title: "FastAPI docs",
+    render(ctx) {
+      const w = ctx.w;
+      if (!w.ui.sw) w.ui.sw = window.SwaggerMock.fresh();
+      const up = !!(w.uvicorn && w.host === "laptop");
+      const base = "http://localhost:" + (up ? w.uvicorn.port : "9000");
+      const note = up ? '<p class="small ok-text" style="margin-bottom:8px">Server running on ' + e(base) + ". This is the page FastAPI builds by itself at /docs.</p>" : '<p class="notice wait" style="margin:0 0 8px">The server is not running yet. Start it in the terminal with uvicorn, then use this page.</p>';
+      return frame("Browser: FastAPI /docs", [base + "/docs"], '<div class="tool__body pad">' + note + window.SwaggerMock.render(w.ui.sw, { base }) + "</div>");
+    },
+    click(ctx, el) {
+      const w = ctx.w;
+      if (!w.ui.sw) w.ui.sw = window.SwaggerMock.fresh();
+      const up = !!(w.uvicorn && w.host === "laptop");
+      const r = window.SwaggerMock.click(w.ui.sw, el, { base: "http://localhost:" + (up ? w.uvicorn.port : "9000"), online: () => up });
+      if (!r) return;
+      if (r === "exec:predict:200") {
+        const b = (() => { try { return JSON.parse(w.ui.sw.body); } catch (err) { return {}; } })();
+        if (b.scratch_length_um !== 80 || b.particle_count !== 12) ctx.done("s12.docs");
+        ctx.explain("You called the model from the browser", "The /docs page sent the same POST request as curl and showed the curl command it used. Different numbers, different answer from the model. Testers and developers use this page all the time.");
+      } else if (r.startsWith("exec") && r.endsWith("422")) ctx.explain("422: the request was wrong", "FastAPI checked the JSON against the expected fields and refused it. Check commas, quotes and that wafer_id and particle_count are there. A 4xx code means the caller made a mistake; 5xx means the server did.");
+      else if (r === "offline") ctx.explain("Failed to fetch", "Nothing is listening on that port yet. Start the server with uvicorn in the terminal first.");
+      ctx.refresh();
+    },
+    input(ctx, el) { if (el.hasAttribute("data-sw-body") && ctx.w.ui.sw) ctx.w.ui.sw.body = el.value; },
+  };
+
+  window.Panels = { api, explorer, git: gitPanel, docker: dockerDesk, jfrog, terraform: tfPortal, cluster, ado, jenkins, grafana, incident, security, airgap };
 })();
