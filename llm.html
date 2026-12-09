@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Build: LLM and image-to-text on GPUs | DevOps Prep Lab</title>
+  <meta name="description" content="Serve an LLM and an image-to-text model step by step: size the GPUs, download the weights, run vLLM on one GPU and then two, run it on AKS, add RAG over documents, and watch it scale. All simulated in the browser.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500&family=Atkinson+Hyperlegible+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/site.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar__in">
+      <a class="brand" href="index.html" aria-label="DevOps Prep Lab home">DevOps Prep Lab</a>
+      <nav class="nav" aria-label="Main">
+        <a href="index.html">Start here</a>
+        <a href="lab.html">Guided lab</a>
+        <a href="mlcc.html">Build: MLCC AI</a>
+        <a href="llm.html" aria-current="page">Build: LLM AI</a>
+        <a href="basics.html">Python and AI basics</a>
+        <a href="projects.html">Resume projects</a>
+        <a href="interview.html">Interview Q&amp;A</a>
+        <a href="real.html">Practise for real</a>
+      </nav>
+    </div>
+  </header>
+  <nav class="stepper" aria-label="Tutorial steps"><div class="stepper__in" id="stepper"></div></nav>
+  <noscript><p class="page">This tutorial needs JavaScript to run the simulated tools.</p></noscript>
+  <div class="lab">
+    <aside class="side" id="side" aria-label="Step instructions"></aside>
+    <section class="work" id="work" aria-label="Workspace">
+      <div id="term"></div>
+      <div id="tool"></div>
+    </section>
+  </div>
+  <script src="assets/js/term.js"></script>
+  <script src="assets/js/tutorial.js"></script>
+  <script src="assets/js/llm.js"></script>
+</body>
+</html>

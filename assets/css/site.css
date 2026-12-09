@@ -492,3 +492,14 @@ details.qa-mini > summary { cursor: pointer; font-weight: 500; font-size: var(--
   .gpus { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .graf-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
+/* LLM tutorial */
+.memstack { display: flex; height: 10px; margin-block: var(--space-2xs); background: var(--color-paper-3); border-radius: 3px; overflow: hidden; }
+.memstack .w { background: var(--color-cool); }
+.memstack .k { background: var(--color-ok); }
+.legend .sw { display: inline-block; width: 10px; height: 10px; margin-right: var(--space-2xs); border-radius: 2px; vertical-align: -1px; }
+.sw--w { background: var(--color-cool); }
+.sw--k { background: var(--color-ok); }
+.bubble { padding: var(--space-xs) var(--space-sm); background: var(--color-paper); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-card); font-size: var(--text-sm); color: var(--color-ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+.bubble--me { background: var(--color-cool-soft); border-color: color-mix(in oklab, var(--color-cool) 35%, transparent); margin-left: 15%; }
+.stages-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2xs); font-size: var(--text-sm); color: var(--color-muted); }
+.stages-list li.run, .stages-list li.ok { color: var(--color-ink); }

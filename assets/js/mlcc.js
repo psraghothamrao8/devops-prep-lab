@@ -3,14 +3,9 @@
 (function () {
   "use strict";
   const KEY = "mlcc-lab-v1";
-  const esc0 = window.escHTML;
-  const narrowQ = window.matchMedia("(max-width: 60rem)");
-  /* on phones the tool sits below the terminal, so "on the right" becomes "below the terminal" */
-  const here = (s) => (narrowQ.matches ? String(s).replace(/(in the tool )?on the right/g, "below the terminal").replace(/the panel below the terminal/g, "the panel below the terminal") : String(s));
-  const e = (s) => esc0(here(s));
-  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const sleep = (ms) => new Promise((r) => setTimeout(r, reduce ? Math.min(ms, 40) : ms));
-  const until = async (fn, ms) => { const end = Date.now() + ms; while (!fn() && Date.now() < end) await sleep(200); };
+  const T = window.Tut;
+  const { e, here, reduce, sleep, chipSVG, head, tabs, hbar, notice, spark } = T;
+  let refresh = () => {};
 
   /* ---------- the data ---------- */
   const SHOW = ["good", "crack", "chipping", "void", "contamination"];
@@ -322,10 +317,8 @@ spec:
       pool: false, repo: false, operator: false, deployAt: 0, preds: [], loadAt: 0,
     };
   }
-  let w;
-  try { w = Object.assign(fresh(), JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (err) { w = fresh(); }
+  const w = T.load(KEY, fresh);
   w.train = null;
-  const save = () => localStorage.setItem(KEY, JSON.stringify(w));
   const now = () => Date.now();
   const quotaOk = () => {
     if (w.quota === "pending" && now() - w.quotaAt > 3000) w.quota = "ok";
@@ -352,38 +345,6 @@ spec:
   const LOSS = { 1: [0.912, 0.524, 0.311, 0.189, 0.121], 2: [0.908, 0.519, 0.306, 0.186, 0.117], 3: [0.907, 0.518, 0.304, 0.184, 0.115], 4: [0.905, 0.515, 0.302, 0.182, 0.112] };
   function RUN(n) { return { name: "resnet18-" + n + "gpu", gpus: n, secs: EPOCH_SECS[n] * 5, loss: LOSS[n][4], test: null }; }
   const mmss = (s) => Math.floor(s / 60) + "m " + String(Math.round(s % 60)).padStart(2, "0") + "s";
-
-  /* ---------- the chip photos (drawn, not real) ---------- */
-  function rng(seed) { let s = (seed * 7919) % 233280; return () => { s = (s * 9301 + 49297) % 233280; return s / 233280; }; }
-  function chipSVG(cls, seed, label) {
-    const r = rng(seed + 11);
-    const rot = ((r() - 0.5) * 8).toFixed(1), dx = ((r() - 0.5) * 6).toFixed(1), dy = ((r() - 0.5) * 4).toFixed(1);
-    const by = 21, bh = 38;
-    let d = "";
-    if (cls === "crack") {
-      let x = 42 + r() * 36, y = by;
-      const pts = [[x, y]];
-      while (y < by + bh) { y = Math.min(by + bh, y + 4 + r() * 5); x += (r() - 0.5) * 9; pts.push([x, y]); }
-      d = '<polyline points="' + pts.map((p) => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ") + '" fill="none" stroke="#2a1b10" stroke-width="1.7" stroke-linejoin="round"/>';
-    } else if (cls === "chipping") {
-      const x = 36 + r() * 40, top = r() > 0.5, yE = top ? by - 0.5 : by + bh + 0.5, depth = 7 + r() * 6, yD = top ? yE + depth : yE - depth;
-      d = '<polygon points="' + x.toFixed(1) + "," + yE + " " + (x + 5 + r() * 4).toFixed(1) + "," + yD.toFixed(1) + " " + (x + 13 + r() * 6).toFixed(1) + "," + yE + '" fill="#17191c" stroke="#dcc6a2" stroke-width="0.8"/>';
-    } else if (cls === "void") {
-      const n = 2 + Math.floor(r() * 3);
-      for (let i = 0; i < n; i++) d += '<ellipse cx="' + (38 + r() * 44).toFixed(1) + '" cy="' + (by + 6 + r() * (bh - 12)).toFixed(1) + '" rx="' + (1.6 + r() * 2.4).toFixed(1) + '" ry="' + (1.4 + r() * 1.8).toFixed(1) + '" fill="#3a281a" stroke="#6e5741" stroke-width="0.6"/>';
-    } else if (cls === "contamination") {
-      const cx = 42 + r() * 36, cy = by + 10 + r() * (bh - 20);
-      const pts = [];
-      for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2, rr = 3 + r() * 4; pts.push((cx + Math.cos(a) * rr).toFixed(1) + "," + (cy + Math.sin(a) * rr * 0.8).toFixed(1)); }
-      d = '<polygon points="' + pts.join(" ") + '" fill="#56653f" stroke="#7d8d5f" stroke-width="0.6"/><path d="M' + (cx - 14).toFixed(1) + " " + (cy + 6).toFixed(1) + " q 8 -10 " + (14 + r() * 8).toFixed(1) + ' -4" fill="none" stroke="#e6e1cf" stroke-width="0.7"/>';
-    }
-    return '<svg class="chipimg" viewBox="0 0 120 80" role="img" aria-label="' + e(label || cls + " chip photo") + '"><rect width="120" height="80" fill="#17191c"/>' +
-      '<g transform="translate(' + dx + " " + dy + ") rotate(" + rot + ' 60 40)">' +
-      '<rect x="30" y="' + by + '" width="60" height="' + bh + '" fill="#a58c69"/><rect x="30" y="' + by + '" width="60" height="5" fill="#b9a17d"/>' +
-      '<rect x="12" y="' + (by - 1) + '" width="20" height="' + (bh + 2) + '" rx="2.5" fill="#c4c8cb"/><rect x="88" y="' + (by - 1) + '" width="20" height="' + (bh + 2) + '" rx="2.5" fill="#c4c8cb"/>' +
-      '<rect x="14" y="' + by + '" width="16" height="4" fill="#e2e5e7" opacity="0.6"/><rect x="90" y="' + by + '" width="16" height="4" fill="#e2e5e7" opacity="0.6"/>' +
-      d + "</g></svg>";
-  }
 
   /* the six photos waiting at the inspection station, and what the model answers for each */
   const STATION = [
@@ -573,18 +534,6 @@ spec:
   ];
 
   /* ---------- the terminal ---------- */
-  const side = document.getElementById("side");
-  const work = document.getElementById("work");
-  const termEl = document.getElementById("term");
-  const toolEl = document.getElementById("tool");
-  const stepper = document.getElementById("stepper");
-  toolEl.className = "tool";
-  const term = new window.Terminal(termEl, {
-    prompt: () => (w.host === "gpu" ? { user: "azureuser", host: "gpu-vm-a100", path: "~/mlcc-classifier" } : { user: "devops", host: "laptop", path: "~/mlcc-classifier" }),
-    title: () => (w.host === "gpu" ? "ssh: azureuser@gpu-vm-a100 (Azure, 4 × A100)" : "bash: your laptop"),
-    onCommand: async (cmd, t) => { const before = snap(); await exec(cmd, t); save(); after(before); },
-  });
-
   const C = (t, c) => ({ t, c });
   const hint = (t) => ({ t: here(t), c: "hint" });
   const ifl = (k) => { w.f[k] = true; };
@@ -1010,34 +959,8 @@ spec:
   }
 
   /* ---------- tool panels ---------- */
-  const head = (name, crumbs, extra) => '<div class="tool__head"><span class="tool__name">' + e(name) + '</span><span class="tool__crumbs">' + crumbs.map((x) => "<span>" + e(x) + "</span>").join("") + '</span><span class="spacer"></span>' + (extra || "") + "</div>";
-  const tabs = (panel, list, cur) => '<div class="tool__tabs" role="tablist">' + list.map(([id, label]) => '<button type="button" class="tab" role="tab" data-tab="' + panel + ":" + id + '" aria-selected="' + (cur === id) + '">' + e(label) + "</button>").join("") + "</div>";
   const tabOf = (panel, def) => w.ui.tab[panel] || def;
-  const hbar = (label, val, max, text, cls) => '<div class="hbar"><span>' + e(label) + '</span><span class="hbar__t"><span class="' + (cls || "") + '" style="width:' + Math.max(1.5, (val / max) * 100).toFixed(1) + '%"></span></span><span class="hbar__v">' + e(text) + "</span></div>";
-  const notice = (cls, html) => '<div class="notice ' + cls + '">' + html + "</div>";
-
-  function hl(line, lang) {
-    const escp = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-    let code = line, com = "";
-    const m = lang === "py" || lang === "yaml" || lang === "docker" ? line.match(/^(.*?)(\s*#.*)$/) : null;
-    if (m && !/["'][^"']*#/.test(m[1] + m[2].slice(0, 3))) { code = m[1]; com = m[2]; }
-    const segs = code.split(/("[^"]*"|'[^']*')/);
-    const kw = lang === "py" ? /\b(import|from|def|return|if|for|in|else|as|async|await|with|not|and|or|None|True|False)\b/g : lang === "docker" ? /^(FROM|RUN|WORKDIR|COPY|USER|EXPOSE|CMD)\b/g : /^(\s*-?\s*)([\w.-]+)(?=:)/g;
-    const body = segs.map((s, i) => {
-      if (i % 2) return '<span class="tok-s">' + escp(s) + "</span>";
-      const x = escp(s);
-      return lang === "yaml" ? x.replace(kw, (all, pre, k) => pre + '<span class="tok-k">' + k + "</span>") : x.replace(kw, '<span class="tok-k">$1</span>');
-    }).join("");
-    return body + (com ? '<span class="tok-c">' + escp(com) + "</span>" : "");
-  }
-  function codeHTML(path) {
-    const lang = path.endsWith(".py") ? "py" : path.endsWith(".yaml") ? "yaml" : path === "Dockerfile" ? "docker" : "txt";
-    return '<pre class="code" data-scroll="code">' + FILES[path].split("\n").map((l) => '<span class="ln">' + (lang === "txt" ? e(l) : hl(l, lang)) + "</span>").join("") + "</pre>";
-  }
-  function explorer(key, files) {
-    const cur = w.ui.file[key] && files.includes(w.ui.file[key]) ? w.ui.file[key] : files[0];
-    return '<div class="explorer"><div class="tree" data-scroll="tree"><div class="dir">mlcc-classifier</div>' + files.map((f) => '<button type="button" data-file="' + e(f) + '" data-key="' + key + '" aria-current="' + (f === cur) + '">' + e(f) + "</button>").join("") + '</div><div class="viewer"><div class="viewer__about"><strong>' + e(cur) + "</strong> " + e(ABOUT[cur] || "") + "</div>" + codeHTML(cur) + "</div></div>";
-  }
+  const explorer = (key, files) => T.explorer(w, key, files, FILES, ABOUT, "mlcc-classifier");
 
   const P = {};
   P.data = {
@@ -1211,11 +1134,6 @@ spec:
     const gpu = Math.min(98, 12 + (rps / readyPods) * 0.9);
     return { rps: rps * (1 + wob), lat: lat * (1 + wob), gpu: gpu * (1 + wob / 2), pods: readyPods };
   }
-  function spark(vals, max, cls, thr) {
-    const W = 200, H = 80;
-    const pts = vals.map((v, i) => (i * W / (vals.length - 1)).toFixed(1) + "," + (H - (Math.min(v, max) / max) * (H - 6) - 3).toFixed(1)).join(" ");
-    return '<svg viewBox="0 0 200 80" preserveAspectRatio="none" aria-hidden="true"><line class="grid" x1="0" y1="40" x2="200" y2="40"/>' + (thr ? '<line class="thr" x1="0" x2="200" y1="' + (H - (thr / max) * (H - 6) - 3).toFixed(1) + '" y2="' + (H - (thr / max) * (H - 6) - 3).toFixed(1) + '"/>' : "") + '<polyline class="line ' + (cls || "") + '" points="' + pts + '"/></svg>';
-  }
   P.grafana = {
     live: () => !!w.deployAt,
     render() {
@@ -1239,160 +1157,21 @@ spec:
     click(el) { if (el.dataset.load === "start" && !w.loadAt) w.loadAt = now(); },
   };
 
-  /* ---------- side panel, steps, auto-play ---------- */
-  let st = { explain: null };
-  let panel = null;
-  let auto = null;
-  const cur = () => STEPS[w.step];
-  const isDone = (t) => !!t.done(w);
-  const stepDone = (s) => s.tasks.every(isDone);
-  const snap = () => cur().tasks.map(isDone);
-  function after(before) {
-    const s = cur();
-    const i = s.tasks.findIndex((t, k) => !before[k] && isDone(t));
-    if (i >= 0) st.explain = { title: "What just happened", text: s.tasks[i].explain };
-    save();
-    renderSide();
-    renderStepper();
-    refresh();
-  }
-  const CHECK = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>';
-  function renderStepper() {
-    stepper.innerHTML = STEPS.map((s, i) => '<button type="button" data-step="' + i + '"' + (i === w.step ? ' aria-current="step"' : "") + (stepDone(s) ? ' class="is-done"' : "") + '><span class="num">' + String(i + 1).padStart(2, "0") + "</span>" + e(s.short) + (stepDone(s) ? '<span class="visually-hidden"> (done)</span>' : "") + "</button>").join("");
-  }
-  function renderSide() {
-    const s = cur();
-    const n = s.tasks.filter(isDone).length;
-    const firstOpen = s.tasks.findIndex((t) => !isDone(t));
-    const allDone = STEPS.every(stepDone);
-    const last = w.step === STEPS.length - 1;
-    const x = st.explain || { title: "How this works", text: "Do the tasks in order. Click Type it for me and press Enter, or click Do it for me and watch. Everything is simulated: no Azure account and no GPU needed." };
-    const autoBtns = auto ? '<button type="button" class="btn" data-auto="stop">Stop</button><span class="small muted">' + (auto.all ? "Playing every step..." : "Doing this step...") + "</span>"
-      : '<button type="button" class="btn btn--primary" data-auto="step"' + (stepDone(s) ? " disabled" : "") + '>Do it for me</button>' + (!last ? '<button type="button" class="btn btn--ghost btn--sm" data-auto="all">Play every step from here</button>' : "");
-    side.innerHTML =
-      '<div class="step-head"><p class="kicker">Step ' + (w.step + 1) + " of " + STEPS.length + ". Tool: " + e(s.tool) + "</p><h1>" + e(s.title) + '</h1><p class="simple">' + e(s.simple) + '</p><p class="why">At work: ' + e(s.work) + '</p><div class="progress" role="progressbar" aria-label="Tasks done" aria-valuemin="0" aria-valuemax="' + s.tasks.length + '" aria-valuenow="' + n + '"><span style="transform:scaleX(' + n / s.tasks.length + ')"></span></div><p class="small muted" style="margin-top:4px">' + n + " of " + s.tasks.length + " tasks done</p></div>" +
-      '<div class="doit">' + autoBtns + "</div>" +
-      '<div class="explain" aria-live="polite"><h2>' + e(x.title) + "</h2><p>" + e(x.text) + "</p></div>" +
-      '<ol class="tasks">' + s.tasks.map((t, i) => {
-        const done = isDone(t);
-        return '<li class="task' + (done ? " is-done" : i === firstOpen ? " is-current" : "") + '"><span class="task__mark">' + CHECK + '</span><div><div class="task__text">' + e(t.text) + (done ? '<span class="visually-hidden"> (done)</span>' : "") + "</div>" + (t.cmd && !done ? '<div class="task__cmd"><code>' + e(t.cmd) + '</code><button type="button" class="btn btn--sm" data-put="' + i + '">Type it for me</button></div>' : "") + (t.sel && !done && i === firstOpen ? '<div class="small muted">Do this in the tool on the right.</div>' : "") + "</div></li>";
-      }).join("") + "</ol>" +
-      (stepDone(s) ? '<div class="done-banner"><strong>Step done.</strong> ' + (!last ? "Next: " + e(STEPS[w.step + 1].title) + "." : allDone ? "You built the whole thing: data, model, 4-GPU training, MLflow, container, AKS GPU nodes, deployment and autoscaling." : "Go back to any step still missing a check mark.") + "</div>" : "") +
-      '<div class="step-nav"><button type="button" class="btn" data-nav="-1"' + (w.step === 0 ? " disabled" : "") + '>Previous</button><button type="button" class="btn' + (stepDone(s) ? " btn--primary" : "") + '" data-nav="1"' + (last ? " disabled" : "") + ">" + (stepDone(s) ? "Next step" : "Skip to next step") + "</button></div>" +
-      (last ? '<details class="qa-mini" open><summary>Say it in 60 seconds</summary><div class="say" style="margin-top:var(--space-sm)">' + SIXTY.map((p) => "<p>" + e(p) + "</p>").join("") + '</div><p class="small muted" style="margin-top:var(--space-xs)">Say "I practised" unless you did it at work. Interviewers respect that, and every follow-up question is covered in the steps.</p></details>' : "") +
-      '<details class="qa-mini"' + (w.step === 0 ? " open" : "") + '><summary>The big picture</summary><ol class="bigpic">' + STEPS.map((x2, i) => '<li class="' + (i === w.step ? "is-here" : stepDone(x2) ? "is-done" : "") + '">' + (i + 1) + ". " + e(x2.short) + "</li>").join("") + '</ol><p class="small muted" style="margin-top:var(--space-xs)">Photos → model → GPU VM → train on 4 GPUs → MLflow → container → AKS GPU nodes → deploy → monitor and scale.</p></details>' +
-      '<details class="qa-mini"><summary>Interview questions on this step</summary><dl>' + s.qa.map(([q, a]) => "<div><dt>" + e(q) + "</dt><dd>" + e(a) + "</dd></div>").join("") + "</dl></details>" +
-      '<p class="small muted">Everything here is simulated in your browser. Progress is saved on this device. <button type="button" class="btn btn--ghost btn--sm" data-reset="1">Start over</button></p>';
-  }
-  function refresh() {
-    if (!panel) return;
-    const scrolls = {};
-    toolEl.querySelectorAll("[data-scroll]").forEach((n) => { scrolls[n.dataset.scroll] = n.scrollTop; });
-    toolEl.innerHTML = panel.render();
-    toolEl.querySelectorAll("[data-scroll]").forEach((n) => { if (scrolls[n.dataset.scroll] != null) n.scrollTop = scrolls[n.dataset.scroll]; });
-  }
-  function enter(i, fromHash) {
-    w.step = Math.max(0, Math.min(STEPS.length - 1, i));
-    const s = cur();
-    if (s.prepare) s.prepare();
-    if (s.host === "gpu") w.host = "gpu";
-    else if (s.host === "laptop") w.host = "laptop";
-    else w.host = w.f.ssh && w.vm ? "gpu" : "laptop";
-    st.explain = null;
-    save();
-    history.replaceState(null, "", "#step-" + (w.step + 1));
-    document.title = "Step " + (w.step + 1) + ": " + s.title + " | MLCC AI tutorial";
-    work.className = "work has-term has-tool" + (s.even ? " even" : "");
-    term.print({ t: "# Step " + (w.step + 1) + ": " + s.title + (w.host === "gpu" ? ". You are on the GPU VM." : ". You are on your laptop."), c: "dim" });
-    term.refreshPrompt();
-    panel = P[s.panel];
-    refresh();
-    renderStepper();
-    renderSide();
-    if (!fromHash) side.scrollTop = 0;
-  }
-
-  async function typeCmd(cmd) {
-    term.input.value = "";
-    term.focus();
-    if (reduce) { term.input.value = cmd; } else {
-      const stepN = Math.max(1, Math.ceil(cmd.length / 60));
-      for (let i = 0; i < cmd.length; i += stepN) { term.input.value = cmd.slice(0, i + stepN); await sleep(18); }
-    }
-    await sleep(250);
-    term.input.value = "";
-  }
-  async function doTask(t) {
-    if (t.waitFor && !t.waitFor()) await until(() => t.waitFor() || !auto || auto.stop, 20000);
-    if (!auto || auto.stop) return;
-    const narrow = narrowQ.matches;
-    if (t.cmd) {
-      if (narrow) termEl.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
-      await typeCmd(t.cmd);
-      await term.run(t.cmd);
-    } else if (t.sel) {
-      if (t.tab) { w.ui.tab[t.tab[0]] = t.tab[1]; refresh(); }
-      const el = toolEl.querySelector(t.sel);
-      if (!el) return;
-      el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: narrow ? "center" : "nearest" });
-      el.classList.add("pulse");
-      await sleep(700);
-      (toolEl.querySelector(t.sel) || el).click();
-    }
-  }
-  async function play(all) {
-    auto = { all, stop: false };
-    renderSide();
-    try {
-      for (;;) {
-        const s = cur();
-        for (const t of s.tasks) {
-          if (!auto || auto.stop) break;
-          if (isDone(t)) continue;
-          await doTask(t);
-          await until(() => isDone(t) || !auto || auto.stop, 4000);
-          await sleep(900);
-        }
-        if (!auto || auto.stop || !auto.all || w.step === STEPS.length - 1 || !stepDone(s)) break;
-        await sleep(1500);
-        enter(w.step + 1);
-        window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
-        await sleep(900);
-      }
-    } finally { auto = null; renderSide(); }
-  }
-
-  /* ---------- events ---------- */
-  stepper.addEventListener("click", (ev) => { const b = ev.target.closest("[data-step]"); if (b && !auto) enter(+b.dataset.step); });
-  side.addEventListener("click", (ev) => {
-    const put = ev.target.closest("[data-put]");
-    if (put) { term.put(cur().tasks[+put.dataset.put].cmd); termEl.scrollIntoView({ block: "nearest" }); return; }
-    const a = ev.target.closest("[data-auto]");
-    if (a) { if (a.dataset.auto === "stop") { if (auto) auto.stop = true; } else if (!auto) play(a.dataset.auto === "all"); return; }
-    const nav = ev.target.closest("[data-nav]");
-    if (nav && !auto) { enter(w.step + +nav.dataset.nav); window.scrollTo({ top: 0 }); return; }
-    if (ev.target.closest("[data-reset]") && !auto) {
-      if (window.confirm("Start this tutorial again from step 1? Your progress on this device will be cleared.")) { localStorage.removeItem(KEY); location.hash = "#step-1"; location.reload(); }
-    }
+  /* ---------- start ---------- */
+  const eng = T.start({
+    key: KEY, w, steps: STEPS, panels: P, exec, sixty: SIXTY,
+    docTitle: "MLCC AI tutorial",
+    finalDone: "You built the whole thing: data, model, 4-GPU training, MLflow, container, AKS GPU nodes, deployment and autoscaling.",
+    bigPicture: "Photos → model → GPU VM → train on 4 GPUs → MLflow → container → AKS GPU nodes → deploy → monitor and scale.",
+    prompt: () => (w.host === "gpu" ? { user: "azureuser", host: "gpu-vm-a100", path: "~/mlcc-classifier" } : { user: "devops", host: "laptop", path: "~/mlcc-classifier" }),
+    title: () => (w.host === "gpu" ? "ssh: azureuser@gpu-vm-a100 (Azure, 4 × A100)" : "bash: your laptop"),
+    where: () => (w.host === "gpu" ? "You are on the GPU VM." : "You are on your laptop."),
+    onEnter(s) {
+      if (s.host === "gpu") w.host = "gpu";
+      else if (s.host === "laptop") w.host = "laptop";
+      else w.host = w.f.ssh && w.vm ? "gpu" : "laptop";
+    },
+    tick() { const was = w.quota === "pending"; quotaOk(); return was && w.quota === "ok"; },
   });
-  toolEl.addEventListener("click", (ev) => {
-    const el = ev.target.closest("button");
-    if (!el || !toolEl.contains(el) || el.disabled || !panel) return;
-    const before = snap();
-    if (el.dataset.tab) { const [p, id] = el.dataset.tab.split(":"); w.ui.tab[p] = id; }
-    else if (panel.click) panel.click(el);
-    after(before);
-  });
-  window.addEventListener("hashchange", () => { const m = location.hash.match(/step-(\d+)/); if (m && +m[1] - 1 !== w.step && !auto) enter(+m[1] - 1, true); });
-  setInterval(() => {
-    if (!panel) return;
-    const wasPending = w.quota === "pending";
-    quotaOk();
-    if (wasPending && w.quota === "ok") { save(); renderSide(); refresh(); }
-    if (panel.live && panel.live()) refresh();
-  }, 1000);
-
-  const m = location.hash.match(/step-(\d+)/);
-  term.print([{ t: "Welcome. This is a practice terminal: commands and output follow the real tools.", c: "dim" }, { t: "Type help to see every command it understands.", c: "dim" }]);
-  enter(m ? +m[1] - 1 : w.step, true);
+  refresh = eng.refresh;
 })();
